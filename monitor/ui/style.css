@@ -1,0 +1,26 @@
+/* Colour rule (ISA-101 practice, WCAG 1.4.1): normal is quiet and grey. Red, amber and blue appear only for a state,
+   and always with a shape and a word. Dark by default for a dim church, light for daylight. Touch sizes from WCAG 2.5.8 / 2.5.5. */
+:root { color-scheme: dark;
+  --bg:#1b1e20; --panel:#24282a; --raised:#2e3335; --ink:#e9ecea; --muted:#a3aaa7; --line:#3a4043; --edge:#6f7875;
+  --ok:#9fb3ad; --crit:#f0524f; --crit-ink:#ff8a84; --warn:#fbb315; --info:#5b9df5; --focus:#e9ecea; --tap:40px; --gap:10px; }
+:root[data-theme=light] { color-scheme: light;
+  --bg:#f4f5f4; --panel:#ffffff; --raised:#e8ebe9; --ink:#1b1e20; --muted:#565e5b; --line:#d3d8d5; --edge:#7d8582;
+  --ok:#4f6a62; --crit:#ad1430; --crit-ink:#ad1430; --warn:#ba8300; --info:#1f60c0; --focus:#1b1e20; }
+:root[data-touch=on] { --tap:56px; --gap:14px; }
+@media (pointer:coarse) { :root { --tap:52px; --gap:12px; } }
+* { box-sizing:border-box; } [hidden] { display:none !important; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-tap-highlight-color:transparent; }
+h1,h2,h3,p { margin:0; } h2 { font-size:1.05rem; font-weight:650; } button,input,select { font:inherit; color:inherit; }
+button,.btn,select,input { min-height:var(--tap); padding:0 14px; border-radius:8px; border:1px solid var(--edge); background:var(--panel); }
+button { cursor:pointer; touch-action:manipulation; font-weight:550; } button:active { background:var(--raised); }
+@media (hover:hover) { button:hover { background:var(--raised); } }
+button.quiet { border-color:transparent; background:none; color:var(--muted); } button[disabled] { opacity:.45; cursor:default; }
+button[aria-pressed=true],button[aria-selected=true] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+.muted { color:var(--muted); } .small { font-size:.875rem; } .num { font-variant-numeric:tabular-nums; }
+.mark { flex:none; width:1.15em; height:1.15em; vertical-align:-.2em; } 
+.l-ok { color:var(--ok); } .l-crit { color:var(--crit); } .l-warn { color:var(--warn); } .l-info { color:var(--info); } .l-unknown,.l-rest { color:var(--muted); }
+.banner { padding:10px 20px; background:var(--raised); display:flex; flex-wrap:wrap; gap:var(--gap); align-items:center; }
+.lost { background:var(--crit); color:#fff; font-weight:650; padding:12px 20px; } :root:not([data-theme=light]) .lost { color:#1b1e20; }
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }

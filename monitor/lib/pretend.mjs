@@ -1,0 +1,22 @@
+// pretend.mjs: two consoles made from saved snapshots, for trying the live mode (stop, start, a console that goes away) without touching the real ones.
+// Used only with --pretend, which needs its own --data folder. Opens no connection at all.
+import { EventEmitter } from 'node:events'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { flatten, dropPrivate } from './state.mjs';
+const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../snapshots'), NAME = { c32: /^studiolive32_.*\.json$/, r24: /^studiolive24r_.*\.json$/ };
+const last = (id) => fs.readdirSync(DIR).filter((d) => /^\d{4}-/.test(d)).flatMap((d) => fs.readdirSync(path.join(DIR, d)).filter((f) => NAME[id].test(f)).map((f) => path.join(DIR, d, f))).sort().at(-1);
+export let made = 0;
+export class ConsoleLink extends EventEmitter {
+  constructor({ id }) { super(); Object.assign(this, { id, flat: new Map(), online: false, stopped: false }); made++; }
+  setHost() {}
+  start() { this.timer = setTimeout(() => { if (this.stopped) return; this.flat = dropPrivate(flatten(JSON.parse(fs.readFileSync(last(this.id), 'utf8')).state.internal)); this.online = true; this.emit('online');
+    let n = 0; this.beat = setInterval(() => { n++; const wave = (i) => Math.round(9000 * (1 + Math.sin(n / 9 + i))); this.emit('levels', { 0: Array.from({ length: 32 }, (_, i) => (i < 18 ? wave(i) : 0)), 2: Array.from({ length: 32 }, (_, i) => (i < 18 && i !== 5 ? wave(i) : 0)), 6: Array.from({ length: 32 }, (_, i) => (i < 18 && i !== 5 ? wave(i) / 2 : 0)), 1797: [wave(1), wave(2)] }); }, 50); }, 300); return this; }
+  async stop() { this.stopped = true; clearTimeout(this.timer); clearInterval(this.beat); this.online = false; }
+}
+export const listenForConsoles = () => () => {};
+// Studio One played by a small file in the --data folder (daw.json); without the file nobody answers. The real one is never contacted.
+export class DawLink extends EventEmitter {
+  constructor({ file } = {}) { super(); Object.assign(this, { file, online: false, was: '' }); }
+  start() { this.timer = setInterval(() => { let t = ''; try { t = fs.readFileSync(this.file, 'utf8'); } catch {} if (t === this.was) return; this.was = t; this.online = !!t; if (t) this.emit('state', JSON.parse(t)); else this.emit('offline'); }, 300); return this; }
+  refresh() { return false; }
+  stop() { clearInterval(this.timer); this.online = false; }
+}

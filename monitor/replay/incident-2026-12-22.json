@@ -1,0 +1,1278 @@
+{
+ "about": "Повторение на случая от 2026-12-22. Само записани факти: снимки, системен лог и списък на устройствата (journal.md).",
+ "superrack": {
+  "racks": [
+   {
+    "rack": 1,
+    "name": "Ема",
+    "in": [
+     {
+      "avb": 4,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 25,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "Vocal Rider Live",
+      "off": false
+     },
+     {
+      "name": "Magma BB Tubes",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 2,
+    "name": "Жана",
+    "in": [
+     {
+      "avb": 1,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 40,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Waves Tune Real-Time",
+      "off": true
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "Vocal Rider Live",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 3,
+    "name": "Дими",
+    "in": [
+     {
+      "avb": 2,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 39,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Waves Tune Real-Time",
+      "off": true
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "Vocal Rider Live",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 4,
+    "name": "Лили",
+    "in": [
+     {
+      "avb": 7,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 29,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Waves Tune Real-Time",
+      "off": true
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "Vocal Rider Live",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 5,
+    "name": "Соня К",
+    "in": [
+     {
+      "avb": 18,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 6,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Waves Tune Real-Time",
+      "off": true
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "Vocal Rider Live",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 6,
+    "name": "Соня М",
+    "in": [
+     {
+      "avb": 23,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 16,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Waves Tune Real-Time",
+      "off": true
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "Vocal Rider Live",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 7,
+    "name": "Sinback",
+    "in": [
+     {
+      "avb": 5,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 30,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "SSLGChannel",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "IDX LIVE Intelligent Dynamics",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 8,
+    "name": "Sennheiser",
+    "in": [
+     {
+      "avb": 13,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 13,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Waves Tune Real-Time",
+      "off": false
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Vocal Rider Live",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 9,
+    "name": "BASS",
+    "in": [
+     {
+      "avb": 8,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 21,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "SSLGChannel",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Magma BB Tubes",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "Bass Rider Live",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 10,
+    "name": "KEYS",
+    "in": [
+     {
+      "avb": 11,
+      "leg": 0
+     },
+     {
+      "avb": 12,
+      "leg": 1
+     }
+    ],
+    "out": [
+     {
+      "usb": 23,
+      "leg": 0
+     },
+     {
+      "usb": 24,
+      "leg": 1
+     }
+    ],
+    "plugins": [
+     {
+      "name": "SSLGChannel",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "C6-SideChain",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Magma Lil Tube",
+      "off": false
+     },
+     {
+      "name": "Magma BB Tubes",
+      "off": false
+     },
+     {
+      "name": "OneKnob Phatter",
+      "off": false
+     },
+     {
+      "name": "ValhallaSupermassive",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 11,
+    "name": "EL Bobo",
+    "in": [
+     {
+      "avb": 9,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 19,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "SSLGChannel",
+      "off": true
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "F6",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Magma BB Tubes",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 12,
+    "name": "EL Bobo MIC",
+    "in": [
+     {
+      "avb": 10,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 22,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "SSLGChannel",
+      "off": true
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "F6",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "Magma BB Tubes",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 13,
+    "name": "EL Роси",
+    "in": [
+     {
+      "avb": 17,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 17,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "SSLGChannel",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "Magma BB Tubes",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 14,
+    "name": "ACC GTR",
+    "in": [
+     {
+      "avb": 14,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 5,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "SSLGChannel",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "F6",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "IDX LIVE Intelligent Dynamics",
+      "off": false
+     },
+     {
+      "name": "OneKnob Phatter",
+      "off": false
+     },
+     {
+      "name": "ValhallaSupermassive",
+      "off": true
+     }
+    ]
+   },
+   {
+    "rack": 15,
+    "name": "PERC",
+    "in": [
+     {
+      "avb": 3,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 3,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Smack Attack",
+      "off": false
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "H-Reverb",
+      "off": true
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 16,
+    "name": "Бонго",
+    "in": [
+     {
+      "avb": 20,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 9,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Waves Tune Real-Time",
+      "off": true
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "Vocal Rider Live",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 17,
+    "name": "KICK",
+    "in": [
+     {
+      "avb": 15,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 2,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Smack Attack",
+      "off": false
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "SSLGChannel",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "H-Reverb",
+      "off": true
+     },
+     {
+      "name": "Magma BB Tubes",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 18,
+    "name": "DRMS H",
+    "in": [
+     {
+      "avb": 16,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 1,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Smack Attack",
+      "off": false
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "SSLGChannel",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Magma BB Tubes",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 19,
+    "name": "Kalin Acc",
+    "in": [],
+    "out": [
+     {
+      "usb": 14,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "SSLGChannel",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 20,
+    "name": "DRMS M",
+    "in": [
+     {
+      "avb": 16,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 4,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Smack Attack",
+      "off": false
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "SSLGChannel",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Magma BB Tubes",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 21,
+    "name": "Роси S4",
+    "in": [
+     {
+      "avb": 22,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 7,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Waves Tune Real-Time",
+      "off": true
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "Vocal Rider Live",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 22,
+    "name": "S1",
+    "in": [
+     {
+      "avb": 6,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 10,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Waves Tune Real-Time",
+      "off": true
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 23,
+    "name": "Ива",
+    "in": [
+     {
+      "avb": 19,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 8,
+      "leg": 0
+     }
+    ],
+    "plugins": [
+     {
+      "name": "Waves Tune Real-Time",
+      "off": true
+     },
+     {
+      "name": "PSE",
+      "off": false
+     },
+     {
+      "name": "C6",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     },
+     {
+      "name": "Silk Vocal Live",
+      "off": false
+     },
+     {
+      "name": "VEQ4",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     }
+    ]
+   },
+   {
+    "rack": 25,
+    "name": "Harmony",
+    "in": [
+     {
+      "avb": 13,
+      "leg": 0
+     }
+    ],
+    "out": [
+     {
+      "usb": 60,
+      "leg": 0
+     },
+     {
+      "usb": 61,
+      "leg": 1
+     }
+    ],
+    "plugins": [
+     {
+      "name": "EXT Insert",
+      "off": false
+     },
+     {
+      "name": "CLA-76",
+      "off": false
+     },
+     {
+      "name": "Waves Harmony",
+      "off": false
+     },
+     {
+      "name": "F6-RTA",
+      "off": false
+     }
+    ]
+   }
+  ],
+  "snapshot": "6. Тиха Нощ",
+  "buffer": 256,
+  "readAt": 1797961680000
+ },
+ "frames": [
+  {
+   "time": "2026-12-22T19:15:00+02:00",
+   "label": "19:15",
+   "note": "Преди да се усети. Знаем само грешките от системния лог на Мака. Снимки на пултовете няма.",
+   "c32": null,
+   "r24": null,
+   "mac": {
+    "avbErrors": {
+     "lines": 2,
+     "last": 893002
+    },
+    "procs": {
+     "superrack": 180,
+     "coreaudiod": 36,
+     "studioOne": null
+    }
+   },
+   "sr": false
+  },
+  {
+   "time": "2026-12-22T19:39:29+02:00",
+   "label": "19:39",
+   "note": "Няма звук. Има снимка на 32-ката и списък на устройствата. За AVB потоците няма запис.",
+   "c32": "2026-12-22/studiolive32_2026-12-22_173929.json",
+   "r24": null,
+   "mac": {
+    "devices": [
+     {
+      "name": "Audio iMac:Ethernet",
+      "in": 24,
+      "out": 24,
+      "rate": 48000
+     },
+     {
+      "name": "StudioLive 32",
+      "in": 64,
+      "out": 64,
+      "rate": 48000
+     },
+     {
+      "name": "SR3",
+      "in": 88,
+      "out": 88,
+      "rate": 48000
+     }
+    ],
+    "procs": {
+     "superrack": 180,
+     "coreaudiod": 36,
+     "studioOne": null
+    }
+   }
+  },
+  {
+   "time": "2026-12-22T19:43:50+02:00",
+   "label": "19:43",
+   "note": "32-ката се рестартира. 24R още търси часовник.",
+   "c32": null,
+   "r24": "2026-12-22/studiolive24r_2026-12-22_174350.json",
+   "mac": {
+    "procs": {
+     "superrack": 180,
+     "coreaudiod": 36,
+     "studioOne": null
+    }
+   }
+  },
+  {
+   "time": "2026-12-22T19:48:00+02:00",
+   "label": "19:48",
+   "note": "Звукът работи. Пълни снимки на двата пулта, AVB без грешки.",
+   "c32": "2026-12-22/studiolive32_2026-12-22_174757.json",
+   "r24": "2026-12-22/studiolive24r_2026-12-22_174802.json",
+   "mac": {
+    "devices": [
+     {
+      "name": "Audio iMac:Ethernet",
+      "in": 24,
+      "out": 24,
+      "rate": 48000
+     },
+     {
+      "name": "StudioLive 32",
+      "in": 64,
+      "out": 64,
+      "rate": 48000
+     },
+     {
+      "name": "SR3",
+      "in": 88,
+      "out": 88,
+      "rate": 48000
+     }
+    ],
+    "streams": [
+     {
+      "id": "000a920000240000",
+      "streaming": true
+     },
+     {
+      "id": "000a920000240001",
+      "streaming": true
+     },
+     {
+      "id": "000a920000240002",
+      "streaming": true
+     }
+    ],
+    "avbErrors": {
+     "lines": 0,
+     "last": null
+    },
+    "procs": {
+     "superrack": 180,
+     "coreaudiod": 36,
+     "studioOne": 78
+    },
+    "disk": {
+     "freeGB": 1428,
+     "totalGB": 2000
+    }
+   }
+  }
+ ]
+}

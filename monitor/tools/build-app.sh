@@ -1,0 +1,17 @@
+#!/bin/zsh
+# build-app.sh: builds "Светлина - Аудио.app" for this Mac from app.m (a window, and apart from it a guard that keeps the monitor running).
+# Never build over an app that is running: give another folder. A rebuilt app may have to be allowed again by macOS (disk, local network).
+# Usage: zsh build-app.sh [folder]   (default: ~/Applications). It does NOT start by itself at login.
+# For tests: PORT=8799 ARGS="--replay" zsh build-app.sh <folder>, then run it with SVETLINA_TEST=<picture.png>
+set -e
+PORT=${PORT:-8787}; ARGS=(${=ARGS:---live --meters --lan} --port $PORT); HERE=${0:A:h}; OUT=${1:-$HOME/Applications}; APP="$OUT/Светлина - Аудио.app"; LOCAL=$HOME/.local/share/audiosystem
+TMP=$(mktemp -d); B="$TMP/a.app/Contents"; mkdir -p "$OUT" "$LOCAL/bin" "$B/MacOS" "$B/Resources" "$TMP/i.iconset"
+[[ -x $LOCAL/bin/audio-latency ]] || clang -O1 "$HERE/latency.c" -framework CoreAudio -framework CoreFoundation -o "$LOCAL/bin/audio-latency"
+clang -fobjc-arc -O1 -Wall "$HERE/app.m" -framework Cocoa -framework WebKit -framework UserNotifications -o "$B/MacOS/SvetlinaAudio"
+for s in 16 32 128 256 512; do sips -z $s $s "$HERE/../ui/icon-512.png" --out "$TMP/i.iconset/icon_${s}x${s}.png" >/dev/null; done; cp "$HERE/../ui/icon-512.png" "$TMP/i.iconset/icon_256x256@2x.png"; iconutil -c icns "$TMP/i.iconset" -o "$B/Resources/icon.icns"
+P="$B/Info.plist"; plutil -create xml1 "$P"; s() { plutil -insert "$1" -string "$2" "$P"; }
+s CFBundleName "Светлина - Аудио"; s CFBundleIdentifier ${ID:-local.church.svetlina}; s CFBundleExecutable SvetlinaAudio; s CFBundlePackageType APPL; s CFBundleShortVersionString 0.4; s CFBundleIconFile icon; s LSMinimumSystemVersion 13.0
+s NSLocalNetworkUsageDescription "Чете състоянието на пултовете по мрежата. Нищо не променя."; s NSRemovableVolumesUsageDescription "Програмата и дневникът ѝ са на външния диск."
+plutil -insert NSHighResolutionCapable -bool YES "$P"; plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$P"
+s SVPort $PORT; s SVDir "${HERE:h}"; s SVNode "$HOME/.local/node/bin/node"; s SVLog "$LOCAL/monitor-$PORT.log"; plutil -insert SVArgs -array "$P"; for a in $ARGS; do plutil -insert SVArgs -string "$a" -append "$P"; done
+codesign --force -s - "$TMP/a.app" 2>/dev/null; [[ -e "$APP" ]] && rm -rf "$APP"; mv "$TMP/a.app" "$APP"; rm -rf "$TMP"; echo "$APP"

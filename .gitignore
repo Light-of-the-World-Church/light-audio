@@ -1,0 +1,17 @@
+.DS_Store
+node_modules/
+# The knowledge base (names of people, manuals, snapshots, diary) lives beside the program, in Dropbox. Only links to it stand here.
+/library
+/manuals
+/rules
+/snapshots
+/knowledge
+/system
+/projects
+/findings.md
+/journal.md
+/open-questions.md
+/SKILL.md
+/monitor-data
+/data*/
+*.log

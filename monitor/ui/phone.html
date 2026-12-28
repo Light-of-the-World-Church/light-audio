@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Светлина - Аудио</title><link rel="stylesheet" href="/style.css"><link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-180.png">
+<style>
+body { padding-bottom:env(safe-area-inset-bottom); } main { max-width:520px; margin:0 auto; padding:18px 16px 32px; display:grid; gap:28px; } .top { display:flex; gap:12px; align-items:flex-start; } .top .mark { width:34px; height:34px; } .top b { font-size:1.35rem; line-height:1.2; display:block; font-weight:650; }
+.big { width:100%; min-height:72px; display:flex; justify-content:space-between; align-items:center; gap:12px; text-align:left; font-size:1.1rem; padding:12px 18px; border-radius:12px; user-select:none; -webkit-user-select:none; background:linear-gradient(var(--raised),var(--raised)) no-repeat left/0 100%, var(--panel); } .big .state { font-size:.875rem; font-weight:450; color:var(--muted); text-align:right; }
+.big[data-s=hold] { background-size:100% 100%,auto; transition:background-size .7s linear; } .big[data-s=done] { outline:3px solid var(--ink); outline-offset:-3px; } .big[data-s=fail] { outline:3px solid var(--crit); outline-offset:-3px; } .stack { display:grid; gap:12px; margin-top:10px; }
+.mic { display:grid; grid-template-columns:1fr 64px 5.2em 64px; gap:10px; align-items:center; } .mic button { min-height:60px; font-size:1.5rem; padding:0; } .mic output { text-align:center; } .mic b { font-weight:600; }
+#warns { list-style:none; margin:10px 0 0; padding:0; } #warns li { display:grid; grid-template-columns:24px 1fr; gap:10px; padding:12px 0; border-top:1px solid var(--line); } #warns .mark { width:20px; height:20px; }
+#lmics { list-style:none; margin:10px 0 0; padding:0; } #lmics li { display:grid; gap:12px; padding:14px 0; border-top:1px solid var(--line); font-size:1.1rem; }
+</style></head><body>
+<div class="lost" role="alert" hidden>Няма връзка. Бутоните са заключени.</div>
+<div class="banner small" id="mock"><b>Макет</b><span>Бутоните не пращат нищо към пулта. <span id="src"></span></span></div>
+<main><div class="top" id="top"></div>
+<section id="warn" hidden><h2>Внимание</h2><ul class="log" id="warns" aria-live="polite"></ul></section>
+<section id="live" hidden><h2>Микрофони</h2><ul class="log" id="lmics"></ul></section>
+<div id="controls" style="display:grid;gap:28px"><section><h2>Какво следва</h2><div class="stack" id="scenes"></div></section>
+<section><h2>Микрофони</h2><p class="muted small">Малки стъпки, до 5 нагоре или надолу от нормалното.</p><div class="stack" id="mics"></div></section>
+<section><div class="stack"><button class="big" id="quiet"><span>Заглуши всички микрофони</span><span class="state">Задръж</span></button><button class="big" id="help"><span>Повикай човек от звука</span><span class="state">Задръж</span></button></div></section></div></main>
+<script src="/live.js"></script><script src="/hold.js"></script><script>
+const $ = (i) => document.getElementById(i);
+$('scenes').innerHTML = ['Преди службата', 'Хваление', 'Проповед', 'Молитва', 'След службата'].map((s) => `<button class="big" data-group="scene"><span>${s}</span><span class="state">Задръж</span></button>`).join('');
+document.querySelectorAll('.big').forEach((b) => holdButton(b, pretend));
+const step = {}; let mics = '';
+$('mics').onclick = (e) => { const d = +e.target.dataset.d, n = e.target.dataset.n; if (!d || !Live.fresh) return; step[n] = Math.max(-5, Math.min(5, (step[n] || 0) + d)); $('o' + n).textContent = step[n] ? (step[n] > 0 ? '+' : '−') + Math.abs(step[n]) : 'нормално'; document.querySelectorAll(`[data-n="${n}"]`).forEach((b) => { b.disabled = +b.dataset.d === Math.sign(step[n]) && Math.abs(step[n]) === 5; }); };
+// On a real phone, connected to the real system, there are no buttons that do nothing. They show only in the replay or with ?maket
+Live.subs.push((s) => { const real = s.mode === 'live' && !location.search.includes('maket'); $('mock').hidden = $('controls').hidden = real; $('live').hidden = !real || !!s.watch?.off; if (real) $('lmics').innerHTML = s.mics.map((m) => `<li style="grid-template-columns:1fr auto"><b>${esc(m.name)}</b><span class="muted">${m.mute ? 'на mute' : m.fader > 0 ? 'отворен' : 'фейдърът е долу'}</span></li>`).join('') || '<li class="muted">Няма връзка с 32-ката.</li>'; });
+Live.subs.push((s) => { const S = s.systems[0]; $('src').textContent = s.replay ? 'Състоянието е запис от 22.12.' : 'Състоянието е истинско.'; const crit = S?.level === 'crit';
+  const off = s.watch?.off; $('top').innerHTML = off ? mark('rest') + `<div><b>Наблюдението е спряно</b><span class="muted small">${since(off.at)[0].toUpperCase() + since(off.at).slice(1)} не следя звука. Пуска се от Мака.</span></div>` : mark(crit ? 'crit' : S?.level === 'warn' ? 'ok' : S?.level || 'unknown') + `<div><b>${crit ? 'Има проблем със звука' : S?.level === 'rest' ? 'Системата почива' : /Виждам само част|Още събирам/.test(S?.headline || '') ? 'Не виждам цялата система' : 'Пътят е цял до кросоувъра'}</b><span class="muted small">${crit ? 'Повикай човек от звука. Той вижда къде е.' : `Към ${time(s.at)}`}</span></div>`;
+  if (!off && /Виждам само част|Още събирам/.test(S?.headline || '')) $('top').querySelector('svg').outerHTML = mark('unknown');
+  const k = s.mics.map((m) => m.n).join(); if (k !== mics) { mics = k; $('mics').innerHTML = s.mics.filter((m) => !/E S3/.test(m.name)).map((m) => `<div class="mic"><b>${esc(m.name)}</b><button data-n="${m.n}" data-d="-1" aria-label="${esc(m.name)} по-тихо">−</button><output id="o${m.n}" class="small">нормално</output><button data-n="${m.n}" data-d="1" aria-label="${esc(m.name)} по-силно">+</button></div>`).join('') || '<p class="muted">Няма връзка с 32-ката.</p>'; } });
+Live.subs.push((s) => { const L = (s.watch?.off ? [] : s.alerts || s.systems[0]?.alerts || []).filter((a) => /crit|warn/.test(a.level) && a.verdict !== 'normal'); $('warn').hidden = !L.length; const h = L.map((a) => `<li>${mark(a.level)}<span><b>${esc(a.title)}</b><br><span class="muted small">${esc(a.where || '')}</span></span></li>`).join(''); if ($('warns').h !== h) { $('warns').h = h; $('warns').innerHTML = h; } document.title = L.length ? `(${L.length}) Светлина - Аудио` : 'Светлина - Аудио'; });
+Live.linkSubs.push((ok) => document.querySelectorAll('main button').forEach((b) => { b.disabled = !ok; })); Live.start();
+</script></body></html>
