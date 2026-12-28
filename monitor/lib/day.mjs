@@ -19,10 +19,17 @@ export function storyOf(lines, end = lines.at(-1)?.t || 0) {
   }
   for (const s of spans) { s.to ??= end; delete s.key; } return { spans, marks };
 }
+// A long time without the consoles and without a sound is most probably a switched off system and not a trouble. It becomes one calm span, and what follows from it is not counted.
+const FOLLOWS = /^(Нямам връзка с|Макът не вижда 32-ката по USB|(24R|32-ката) няма стабилен AVB часовник)/;
+export function quietOff(story, main, least = 600000) {
+  const gone = story.spans.filter((s) => s.kind === 'trouble' && /^Нямам връзка с/.test(s.title) && s.to - s.from >= least && !main.some((r) => r[0] > s.from + 60000 && r[0] < s.to - 60000 && r[1] !== null && r[1] > -60)).sort((a, b) => a.from - b.from), offs = [];
+  for (const g of gone) { const last = offs.at(-1); if (last && g.from <= last.to + 60000) last.to = Math.max(last.to, g.to); else offs.push({ kind: 'off', from: g.from, to: g.to, title: 'Без връзка с пултовете, вероятно изключени' }); }
+  const inside = (s) => s.kind === 'trouble' && FOLLOWS.test(s.title) && offs.some((o) => s.from >= o.from - 60000 && s.to <= o.to + 120000); return { ...story, spans: [...story.spans.filter((s) => !inside(s)), ...offs].sort((a, b) => a.from - b.from) };
+}
 export function dayOf(dir, day, box, { points = 480, now = Date.now() } = {}) {
   const lines = linesOf(dir, day); if (!lines) return null; const from = +new Date(`${day}T00:00:00`), to = Math.min(+new Date(`${day}T23:59:59`), now), want = ['r1', 'm1']; let L = { rows: [] }; try { if (box) L = box.read(from, to, want, 1440); } catch {}
   const k = L.rows.some((r) => typeof r[1] === 'number') ? 1 : 2, loud = L.rows.filter((r) => typeof r[k] === 'number' && r[k] > -60); // where something was heard
-  const a = Math.min(loud[0]?.[0] ?? Infinity, lines[0]?.t ?? Infinity), b = Math.max(loud.at(-1)?.[0] ?? 0, lines.at(-1)?.t ?? 0), A = Number.isFinite(a) ? a : from, B = Math.max(b, A + 600000);
+  const a = Math.min(loud[0]?.[0] ?? Infinity, lines[0]?.t ?? Infinity), b = Math.max(loud.at(-1)?.[0] ?? 0, lines.at(-1)?.t ?? 0), A = Number.isFinite(a) ? a : from, B = Math.min(now, Math.max(b, A + 600000));
   let main = L.rows.filter((r) => r[0] >= A && r[0] <= B).map((r) => [r[0], typeof r[k] === 'number' ? r[k] : null]); if (main.length > points) { const n = Math.ceil(main.length / points); main = main.reduce((o, r, i) => { const j = Math.floor(i / n); if (!o[j]) o[j] = [...r]; else if (r[1] !== null && !(o[j][1] >= r[1])) o[j][1] = r[1]; return o; }, []); }
-  const story = storyOf(lines, B), n = (f) => lines.filter(f).length; return { day, from: A, to: B, who: k === 1 ? 'Main на 24R' : 'Main на 32-ката', main, ...story, lines, sum: { trouble: story.spans.filter((s) => s.kind === 'trouble').length, changes: n((l) => l.kind === 'Промяна'), scenes: story.marks.filter((m) => m.kind === 'scene').length, rec: story.spans.filter((s) => s.kind === 'rec').reduce((m, s) => m + s.to - s.from, 0) } };
+  const story = quietOff(storyOf(lines, B), main), n = (f) => lines.filter(f).length; return { day, from: A, to: B, who: k === 1 ? 'Main на 24R' : 'Main на 32-ката', main, ...story, lines, sum: { trouble: story.spans.filter((s) => s.kind === 'trouble').length, changes: n((l) => l.kind === 'Промяна'), scenes: story.marks.filter((m) => m.kind === 'scene').length, rec: story.spans.filter((s) => s.kind === 'rec').reduce((m, s) => m + s.to - s.from, 0) } };
 }

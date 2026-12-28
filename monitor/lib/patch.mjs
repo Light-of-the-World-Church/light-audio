@@ -87,7 +87,8 @@ export function mainBy(con) {
 }
 function mainOf(c32, r24) {
   if (!c32?.main || !r24?.main) return null; const ok = mainLink(c32, r24), ch = mainBy(c32);
-  return { ok, avb: ok ? [...r24.main.avbIn].sort((a, b) => a - b) : [], ch, mute32: !!c32.main.mute, mute24: !!r24.main.mute };
+  const groups = [...(c32.sub || []), ...(c32.aux || []).filter((x) => x.group)].filter((x) => x.name && !/^(Ax|Sub) \d+$/.test(x.name)).map((x) => ({ name: x.name, mute: !!x.mute, main: !!x.toMain }));
+  return { ok, avb: ok ? [...r24.main.avbIn].sort((a, b) => a - b) : [], ch, mute32: !!c32.main.mute, mute24: !!r24.main.mute, groups };
 }
 
 // Studio One beside the same columns: AVB -> its inputs, its outputs -> USB -> the 32. Its cables are kept apart (s1.links), so the picture of a service does not change.

@@ -24,13 +24,13 @@ function show(route) {
   for (const s of document.querySelectorAll('.split')) s.classList.toggle('open', asked);
   for (const b of $('places').children) b.toggleAttribute('aria-current', b.dataset.p === place); for (const b of document.querySelectorAll('.steps button,.menu2 button')) b.toggleAttribute('aria-current', b.dataset.go === `${place}/${view}`);
   document.title = `${view && asked ? PLACES[place].views[view] : PLACES[place].title} · Светлина - Аудио`; const want = `#${place}${asked ? `/${view}` : ''}`; if (location.hash !== want) history.replaceState(null, '', want);
-  onShow[place]?.(view); onShow[`${place}/${view}`]?.();
+  onShow.any?.(); onShow[place]?.(view); onShow[`${place}/${view}`]?.();
 }
 const go = (route) => { const r = OLD[route] || route; if (location.hash === `#${r}`) show(r); else location.hash = r; scrollTo(0, 0); };
 addEventListener('hashchange', () => { show(location.hash.slice(1)); });
 document.addEventListener('click', (e) => { const g = e.target.closest?.('[data-go]'); if (g) { for (const d of document.querySelectorAll('dialog[open]')) d.close(); go(g.dataset.go); } const p = e.target.closest?.('#places button'); if (p) go(p.dataset.p); const x = e.target.closest?.('[data-close]'); if (x) x.closest('dialog').close(); if (e.target.matches?.('dialog.sheet[open],#palette[open]') && outside(e)) e.target.close(); });
 const outside = (e) => { const r = e.target.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
-for (const s of document.querySelectorAll('.split')) { const place = s.closest('[data-place]').dataset.place, b = document.createElement('button'); b.className = 'back quiet'; b.dataset.go = place; b.textContent = `‹ ${PLACES[place].title}`; s.querySelector('.panes').prepend(b); }
+for (const s of document.querySelectorAll('.split')) { const place = s.closest('[data-place]').dataset.place, b = document.createElement('button'); b.className = 'goback quiet'; b.dataset.go = place; b.textContent = `‹ ${PLACES[place].title}`; s.querySelector('.panes').prepend(b); }
 // The list on the left: every row says in a word how things are, so nothing has to be opened to find out.
 const stepsHtml = (place, rows) => rows.filter(([v]) => may(v)).map(([v, level, say]) => `<button data-go="${place}/${v}" ${at.view === v ? 'aria-current' : ''}>${level ? mark(level) : '<span class="mark"></span>'}<span><b>${PLACES[place].views[v]}</b><span class="small muted">${say || ''}</span></span></button>`).join('');
 document.addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]') || document.querySelector('dialog[open]')) return; const p = Object.keys(PLACES)[Number(e.key) - 1]; if (p) go(p); else if (e.key === '/' || e.code === 'Slash') { e.preventDefault(); Find.open(); } });
@@ -47,6 +47,7 @@ function drawFrame(s) {
   badge('live', act.length, act.some((a) => a.level === 'crit'), act.length ? many(act.length, 'нещо иска внимание', 'неща искат внимание') : ''); badge('before', wait, false, wait ? many(wait, 'промяна чака отговор', 'промени чакат отговор') : ''); badge('after', asks, false, asks ? many(asks, 'въпрос чака отговор', 'въпроса чакат отговор') : '');
 }
 function badge(place, n, crit, say) { const b = $('places').querySelector(`[data-p=${place}]`), i = Object.keys(PLACES).indexOf(place) + 1; setHtml(b.lastElementChild, n ? `${crit ? mark('crit') : ''}<em>${n}</em>` : ''); b.title = say || `Клавиш ${i}`; }
+new ResizeObserver(() => document.documentElement.style.setProperty('--frame', `${$('frame').offsetHeight}px`)).observe($('frame')); // what sticks under the frame has to know how high it is
 $('strip').onclick = () => { const open = $('pathbox').hidden; $('pathbox').hidden = !open; $('strip').setAttribute('aria-expanded', open); };
 // It is a word, not a button: from here nothing starts or stops a recording.
 function drawRecind(s) { const R = s.watch?.off ? null : s.rec, D = s.daw, due = !s.watch?.off && s.remind?.due, el = $('recind'); const html = R ? `<i class="recdot"></i>Записва <b class="num" data-clock="${R.since}">${clockOf(Date.now() - R.since)}</b>` : s.watch?.off || s.mode !== 'live' ? '' : due ? `${mark('warn')}Не записва` : D?.state === 'wait' ? '' : 'Не записва'; setHtml(el, html); el.classList.toggle('on', !!R); }
