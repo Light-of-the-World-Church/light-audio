@@ -16,6 +16,7 @@ html { -webkit-text-size-adjust:100%; }
 body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-tap-highlight-color:transparent; }
 h1,h2,h3,p { margin:0; } h2 { font-size:1.05rem; font-weight:650; } button,input,select { font:inherit; color:inherit; }
 button,.btn,select,input { min-height:var(--tap); padding:0 14px; border-radius:8px; border:1px solid var(--edge); background:var(--panel); }
+select { -webkit-appearance:none; appearance:none; padding-right:32px; background:linear-gradient(45deg,transparent 50%,var(--muted) 50%) right 17px center/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,var(--muted) 50%) right 11px center/6px 6px no-repeat,var(--panel); } input[type=search] { -webkit-appearance:none; appearance:none; }
 button { cursor:pointer; touch-action:manipulation; font-weight:550; } button:active { background:var(--raised); }
 @media (hover:hover) { button:hover { background:var(--raised); } }
 button.quiet { border-color:transparent; background:none; color:var(--muted); } button[disabled] { opacity:.45; cursor:default; }
