@@ -127,7 +127,8 @@ export function assess({ c32, r24, mac = {}, sr, unusual = [], expectConsoles = 
 // The 24R's Main must read exactly the two AVB channels on which the 32 sends its Main (64 = left, 65 = right).
 export function mainLink(c32, r24) { const sent = Object.entries(c32.avbSend).filter(([, v]) => v === 64 || v === 65).map(([k]) => Number(k)); const got = r24.main?.avbIn || []; return r24.main?.external === true && got.length === 2 && got[0] !== got[1] && got.every((x) => sent.includes(x)); }
 
-function headline(A, { resting, mac, c32, r24 }) {
+// accepted = how many serious things a person has already called normal. They stay in the list, but no longer decide the first sentence.
+export function headline(A, { resting, mac, c32, r24 }, accepted = 0) {
   if (resting) return { level: 'rest', headline: 'Системата почива' };
   const crit = A.filter((a) => a.level === 'crit');
   if (crit.length) return { level: 'crit', headline: crit[0].title };
@@ -135,7 +136,7 @@ function headline(A, { resting, mac, c32, r24 }) {
   const pathKnown = mac.streams && mac.avbErrors && mac.devices && c32 && r24 && c32.clock === 1 && r24.clock === 1;
   if (!pathKnown) return { level: 'warn', headline: 'Виждам само част от системата' };
   const warn = A.filter((a) => a.level === 'warn').length;
-  return warn ? { level: 'warn', headline: `Пътят е цял до кросоувъра. ${warn === 1 ? 'Едно нещо иска' : `${warn} неща искат`} внимание` } : { level: 'ok', headline: 'Пътят е цял до кросоувъра' };
+  return warn ? { level: 'warn', headline: `Пътят е цял до кросоувъра. ${warn === 1 ? 'Едно нещо иска' : `${warn} неща искат`} внимание` } : { level: 'ok', headline: accepted ? 'Нищо ново. Остава само приетото за нормално' : 'Пътят е цял до кросоувъра' };
 }
 
 function chain({ c32, r24, mac, sr, running, live, avbErr, resting }) {

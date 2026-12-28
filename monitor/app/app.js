@@ -1,5 +1,5 @@
 // app.js: the frame of the program: the four places, the search, the settings, the path of the sound and the state of the recording. The same on every page.
-const $ = (id) => document.getElementById(id), bg = (x, d = 0) => x.toFixed(d).replace('.', ','), many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+const $ = (id) => document.getElementById(id), bg = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const setHtml = (el, html) => { if (el.dataset.h !== html && !el.contains(document.activeElement?.closest('input,textarea'))) { el.dataset.h = html; el.innerHTML = html; } };
 const when = (t) => new Date(t).toLocaleString('bg-BG', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), dayTime = (t) => `${bgDay(t)} в ${time(t)}`;
 const getJson = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
@@ -24,6 +24,7 @@ function show(route) {
   for (const s of document.querySelectorAll('.split')) s.classList.toggle('open', asked);
   for (const b of $('places').children) b.toggleAttribute('aria-current', b.dataset.p === place); for (const b of document.querySelectorAll('.steps button,.menu2 button')) b.toggleAttribute('aria-current', b.dataset.go === `${place}/${view}`);
   document.title = `${view && asked ? PLACES[place].views[view] : PLACES[place].title} · Светлина - Аудио`; const want = `#${place}${asked ? `/${view}` : ''}`; if (location.hash !== want) history.replaceState(null, '', want);
+  for (const b of document.querySelectorAll('.menu2 [aria-current],#places [aria-current]')) { const box = b.parentElement; if (box.scrollWidth > box.clientWidth) box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2; }
   onShow.any?.(); onShow[place]?.(view); onShow[`${place}/${view}`]?.();
 }
 const go = (route) => { const r = OLD[route] || route; if (location.hash === `#${r}`) show(r); else location.hash = r; scrollTo(0, 0); };

@@ -13,6 +13,7 @@ const mark = (level) => `<svg class="mark l-${level}" viewBox="0 0 20 20" role="
 const time = (t) => new Date(t).toLocaleTimeString('bg-BG', { hour: '2-digit', minute: '2-digit' });
 const bgDay = (t, o = { day: 'numeric', month: 'long' }) => new Date(t).toLocaleDateString('bg', o);
 const since = (t) => (new Date(t).toDateString() === new Date().toDateString() ? `от ${time(t)}` : `от ${new Date(t).toLocaleDateString('bg', { day: 'numeric', month: 'long' })}, ${time(t)}`);
+const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
 
 // The link counts as good only while the server keeps answering. After 6 s of silence the screen says so and locks its buttons.

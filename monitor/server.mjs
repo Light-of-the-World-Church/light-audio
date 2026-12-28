@@ -21,7 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { flatten, dropPrivate, consoleModel, kindOf, moved } from './lib/state.mjs';
-import { assess, traceChannels } from './lib/sound.mjs';
+import { assess, headline, traceChannels } from './lib/sound.mjs';
 import { patchOf, loopsIn } from './lib/patch.mjs'; import { planOf } from './lib/plan.mjs'; import { RecordWatch, tracksOf } from './lib/record.mjs'; import { earsOf } from './lib/ears.mjs';
 import { StudioWatch, recordings } from './lib/studio.mjs'; import { checks as dawChecks, RecordingState } from './lib/daw.mjs'; import { disk } from './lib/mac.mjs';
 import { ClickTempo, TapLog, tapMs, nearest } from './lib/tempo.mjs';
@@ -79,12 +79,14 @@ const clients = new Set();
 let patch = { text: 'null', key: 'none' }; // the columns and cables; screens fetch them only when the key changes
 let openAlerts = new Map(), carried = new Set();
 const acks = new Map(); // „Видях го“: who has seen a problem that is still open, so that the others know. Forgotten when the problem ends.
+// What a person called normal does not decide the headline on any screen.
+const sayFirst = (s, n) => { const left = s.alerts.filter((a) => a.verdict !== 'normal'), heavy = (L) => L.filter((a) => a.level === 'crit' || a.level === 'warn').length; Object.assign(s, headline(left, { resting: s.resting, mac: n.mac, c32: n.c32, r24: n.r24 }, heavy(s.alerts) - heavy(left))); };
 function think() {
   const t = clock ? new Date(clock) : rest.off ? new Date(rest.off.at) : new Date(); if (rest.off) return thinkOff(t); lookAtChanges(t);
   const facts = [...factsOf(now.c32, '32-ката'), ...factsOf(now.r24, '24R')].filter((f) => !/:(ch\d+:(in|name)|avb\d+|project)$/.test(f.key)); // the connections are watched by lib/known.mjs, with a question
   const s = assess({ ...now, unusual: memory.unusual(facts, dayKey(t)), expectConsoles: !rest.off && (MODE === 'replay' || Date.now() - since > 30000), flow, loops: loopsIn(now), rec: recNow(), dropped: recState.dropped, unrecorded, changes: known.waiting() }); // the first 30 s are for connecting
   for (const a of s.alerts) { a.verdict = memory.verdictFor(a); if (acks.has(a.id)) a.seen = acks.get(a.id); if (a.ask) memory.ask(a.id, a.ask, { why: a.title }, t); }
-  const active = new Map(s.alerts.filter((a) => a.verdict !== 'normal').map((a) => [a.id, a]));
+  sayFirst(s, now); const active = new Map(s.alerts.filter((a) => a.verdict !== 'normal').map((a) => [a.id, a]));
   const { fresh, gone, open } = settle(active, openAlerts, carried, !!(now.c32 && now.r24 && now.sr && now.mac.procs));
   for (const a of fresh) { memory.seen(a, t); if (!a.change) memory.note({ crit: 'Спешно', warn: 'Внимание', info: 'За знание' }[a.level], `${a.title}. ${a.evidence}`, t); }
   for (const a of gone) { acks.delete(a.id); if (a.id.startsWith('change-')) continue; const blind = !a.id.startsWith('offline') && (!now.c32 || !now.r24); memory.note(blind ? 'Не се вижда' : 'Отмина', a.title, t); } // no data is not the same as solved
@@ -97,7 +99,7 @@ function redraw() {
 }
 // Stopped: the same judgement over the last picture. Nothing goes to the diary, nothing is learned, no new questions.
 function thinkOff() {
-  if (!lastSeen) return push(); const s = assess({ ...lastSeen.now, unusual: [], expectConsoles: false, flow: lastSeen.flow, changes: known.waiting() }); for (const a of s.alerts) a.verdict = memory.verdictFor(a);
+  if (!lastSeen) return push(); const s = assess({ ...lastSeen.now, unusual: [], expectConsoles: false, flow: lastSeen.flow, changes: known.waiting() }); for (const a of s.alerts) a.verdict = memory.verdictFor(a); sayFirst(s, lastSeen.now);
   redraw(); result = s; push();
 }
 let lastSeen = null; // { now, flats, flow } while the watching is stopped

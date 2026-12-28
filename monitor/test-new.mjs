@@ -60,6 +60,32 @@ test('phone: the square is the one that was read back with the detector of the M
 });
 const QRSUMS = [[21,3881372909],[29,2065205570],[29,975278777],[33,209202333],[57,2059091179]];
 
+// ---------- the small pages, really run ----------
+// A page of a volunteer must never break silently. Each one is run here with a stand-in for the browser and with the true states of 22.12.
+function runPage(file, state, { path: where = '/', get = {} } = {}) {
+  const els = {}, el = (id) => (els[id] ??= { id, hidden: false, style: {}, dataset: {}, innerHTML: '', textContent: '', children: [], classList: { toggle() {}, add() {}, remove() {} }, contains: () => false, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, setAttribute() {}, removeAttribute() {}, focus() {} });
+  for (const m of APP[file].matchAll(/\bid="([\w-]+)"/g)) el(m[1]); const ctx = { console, Date, Math, JSON, Set, Map, URLSearchParams, Promise, setTimeout: () => 0, setInterval: () => 0, clearTimeout() {}, scrollTo() {}, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), navigator: { userAgent: 'x', platform: 'x', maxTouchPoints: 0 }, location: { search: '', hash: '', pathname: where }, history: { replaceState() {} }, localStorage: { getItem: () => null, setItem() {} }, EventSource: class { addEventListener() {} }, fetch: async (u) => ({ ok: true, status: 200, json: async () => get[u] }), document: { documentElement: { dataset: {}, classList: { toggle() {} } }, body: el('body'), activeElement: null, getElementById: (id) => { assert.ok(els[id], `${file}: няма място „${id}“`); return els[id]; }, querySelector: () => null, querySelectorAll: () => [], createElement: () => el('new'), addEventListener() {} } }; ctx.window = ctx.globalThis = ctx;
+  vm.createContext(ctx); const parts = [...APP[file].matchAll(/<script(?: src="\/app\/([\w.-]+)")?>([^]*?)<\/script>/g)].map((m) => (m[1] ? APP[m[1]] : m[2])).join('\n;\n'); vm.runInContext(`${parts}\n;globalThis.__live = typeof Live === 'undefined' ? null : Live;`, ctx, { filename: file });
+  if (state) for (const f of ctx.__live.subs) f(state); return els;
+}
+const A5 = (n, level = 'warn') => Array.from({ length: n }, (_, i) => ({ id: `a${i}`, level, title: `Нещо ${i + 1}`, where: 'тук', steps: ['първо', 'второ'] })), stateOf = (x) => ({ v: '1', mode: 'live', at: Date.now(), watch: { off: null }, people: ['Едно', 'Друго'], recording: false, mics: [{ n: 11, name: 'S1', fader: 70, mute: false }], systems: [{ id: 'sound', level: 'warn', headline: 'x', chain: [{ id: 'usb', title: 'USB', level: 'crit' }] }], role: 'view', ...x });
+test('pages: the volunteer always sees what to do, also with many warnings, with none, and when nobody watches', () => {
+  for (const n of [1, 3, 4, 9]) { const E = runPage('phone.html', stateOf({ alerts: A5(n) })); assert.equal(E.warn.hidden, false); assert.equal((E.warns.innerHTML.match(/<ol>/g) || []).length, Math.min(3, n), `${n} warnings`); assert.match(E.top.innerHTML, /Нещо иска внимание/); if (n > 3) assert.match(E.warns.innerHTML, /И още/); }
+  assert.match(runPage('phone.html', stateOf({ alerts: A5(2, 'crit') })).top.innerHTML, /Има проблем със звука/); const none = runPage('phone.html', stateOf({ alerts: [], systems: [{ level: 'ok', headline: 'Нищо ново', chain: [] }] })); assert.equal(none.warn.hidden, true); assert.match(none.top.innerHTML, /Звукът е наред/);
+  assert.match(runPage('phone.html', stateOf({ alerts: A5(1).map((a) => ({ ...a, seen: { at: Date.now(), by: 'Мак' } })) })).warns.innerHTML, /Техникът знае/); assert.match(runPage('phone.html', stateOf({ alerts: [], watch: { off: { at: Date.now() } } })).top.innerHTML, /Наблюдението е спряно/); assert.match(none.people.innerHTML, /Едно/);
+  assert.doesNotThrow(() => runPage('phone.html', stateOf({ alerts: [], mics: [], systems: [] })));
+});
+test('pages: the hall screen says the first thing big, and never a thing that is accepted as normal', () => {
+  const E = runPage('screen.html', stateOf({ alerts: A5(4) })); assert.match(E.head.innerHTML, /Нещо 1/); assert.equal((E.todo.innerHTML.match(/<li>/g) || []).length, 2); assert.match(E.path.innerHTML, /USB/); const S = stateOf({}); S.systems[0].alerts = [{ ...A5(1, 'crit')[0], verdict: 'normal' }]; S.systems[0].headline = 'Нищо ново'; assert.match(runPage('screen.html', S).head.innerHTML, /Нищо ново/); assert.match(runPage('screen.html', stateOf({ alerts: [], watch: { off: { at: Date.now() } } })).head.innerHTML, /спряно/);
+});
+test('pages: the musician finds the mix, the page to enter with a code opens', async () => {
+  const ears = { list: [{ id: 'ear-1', who: 'Проба', fader: 60, mute: false, rows: [{ n: 7, name: 'Димитър', v: .5, mute: false }] }] }, E = runPage('ears.html', stateOf({ role: 'music', tempo: { state: 'steady', ms: 600 } }), { get: { '/api/ears': ears, '/api/help': { key: 1, rules: [{ title: 'Правило', steps: ['а'] }] } } }); await new Promise((r) => setTimeout(r, 20)); assert.match(E.who.innerHTML, /Проба/); assert.match(E.tempo.innerHTML, /100/); assert.match(E.rules.innerHTML, /Правило/); assert.doesNotThrow(() => runPage('pair.html', null));
+});
+test('headline: what a person called normal does not decide the first sentence', async () => {
+  const { headline } = await import('./lib/sound.mjs'), up = { resting: false, mac: { streams: [], avbErrors: {}, devices: [] }, c32: { clock: 1 }, r24: { clock: 1 } }; assert.equal(headline([], up).headline, 'Пътят е цял до кросоувъра'); assert.match(headline([], up, 1).headline, /приетото за нормално/); assert.equal(headline([], up, 1).level, 'ok'); assert.equal(headline(A5(1, 'crit'), up).level, 'crit');
+  await serve(['--replay'], async (L) => { await send(L + '/api/frame', { i: 0 }); const g = async () => (await (await fetch(L + '/api/state')).json()).systems[0], a = (await g()).alerts.find((x) => x.level === 'crit'); if (!a) return; for (const x of (await g()).alerts.filter((y) => y.level === 'crit')) await send(L + '/api/judge', { id: x.id, verdict: 'normal' }); const s = await g(); assert.ok(s.alerts.some((x) => x.level === 'crit'), 'it stays in the list'); assert.notEqual(s.level, 'crit'); });
+});
+
 // ---------- the draft ----------
 const rowsOf = (p) => p.cols.flatMap((c) => c.groups.flatMap((g) => g.rows)), cable = (p) => JSON.stringify([p.cols, p.links]);
 test('draft: no change draws exactly the present picture, and the state itself is never touched', () => {
