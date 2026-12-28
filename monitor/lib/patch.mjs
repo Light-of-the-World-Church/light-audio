@@ -81,7 +81,7 @@ function reach(links, ends, add) {
 
 // Groups are the four Subs and every aux that is set to work as a group (busmode 0.5; the right half of a pair is left out).
 // The way out: channels -> (a group) -> Main of the 32 -> two AVB channels -> Main output of the 24R. ch = which channels reach the Main, and through which groups.
-function mainBy(con) {
+export function mainBy(con) {
   const c32 = con, ch = {}; for (const c of c32.channels) { const by = [...(c.aux || []).map((i) => c32.aux?.find((x) => x.n === i)).filter((x) => x?.group && !/^Ax \d+$/.test(x.name || '')), ...(c.subs || []).map((i) => c32.sub?.find((x) => x.n === i))].filter((x) => x?.toMain); if (c.toMain || by.length) ch[c.n] = c.toMain ? [] : [...new Set(by.map((x) => (x.name || `група ${x.n}`) + (x.mute ? ' (mute)' : '')))]; }
   return ch;
 }

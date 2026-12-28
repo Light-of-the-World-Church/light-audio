@@ -1,6 +1,8 @@
 import { loopSpan } from './daw.mjs';
 // preflight.mjs: one-button check before a service. Turns what the monitor already knows into a short list. Pure function.
 const STATE = { ok: 'ok', crit: 'bad', warn: 'look', unknown: 'unknown', rest: 'unknown', info: 'look' };
+// What only a person can see. A volunteer gets the same list.
+export const PEOPLE = ['Кросоувърът VENU360 свети нормално и няма червено на изходите.', 'Усилвателите се пускат последни и се гасят първи.', 'Батериите на безжичните микрофони са сменени или заредени.', 'Един микрофон се чува тихо през колоните.', 'IEM на всеки музикант работи.'];
 export const delayMs = (mac, sr) => (mac?.delay && sr?.buffer ? Math.round(((mac.delay.fixed + 2 * sr.buffer) / mac.delay.rate) * 10000) / 10 : null);
 export function preflight(S, { mac = {}, sr = null, since = null, daw = null } = {}) {
   const items = S.chain.filter((n) => n.id !== 'amps' && !(n.id === 'venu' && mac.crossover === undefined)).map((n) => ({ title: n.title, state: n.id === 'venu' && n.level !== 'ok' ? 'unknown' : STATE[n.level], detail: n.detail }));
@@ -17,5 +19,5 @@ export function preflight(S, { mac = {}, sr = null, since = null, daw = null } =
   const n = (s) => items.filter((i) => i.state === s).length;
   const verdict = n('bad') ? 'bad' : n('unknown') ? 'unknown' : n('look') ? 'look' : 'ok';
   const text = { bad: `Не е готово: ${items.filter((i) => i.state === 'bad').map((i) => i.title).join(', ')}`, unknown: `Не мога да потвърдя: ${items.filter((i) => i.state === 'unknown').map((i) => i.title).join(', ')}`, look: `Готово е, но виж: ${items.filter((i) => i.state === 'look').map((i) => i.title).join(', ')}`, ok: 'Готово е до кросоувъра' }[verdict];
-  return { verdict, text, items, people: ['Кросоувърът VENU360 свети нормално и няма червено на изходите.', 'Усилвателите се пускат последни и се гасят първи.', 'Батериите на безжичните микрофони са сменени или заредени.', 'Един микрофон се чува тихо през колоните.', 'Ушните на всеки музикант работят.'] };
+  return { verdict, text, items, people: PEOPLE };
 }

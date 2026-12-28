@@ -2,8 +2,11 @@
 // So a detour is fine and can be made on purpose; a closed circle is not, because the channel then hears itself and may start to howl. Pure: only looks.
 //   A channel of a console that sends its SOCKET (Digital Send Source: Analog) while it plays something else breaks the circle: what goes out is not what comes back.
 const LABEL = { r24: 'канал %n на 24R', c32: 'канал %n на 32-ката', sr: 'рак %n', ret: 'стерео вход %n на 32-ката', main: 'Main на 32-ката' };
+// Which console or computer each group of 8 AVB inputs listens to. The 32 says "None" for all eight groups in every snapshot since 20.12, and still it hears the 24R number for number:
+// on 27.12.2026 its channel 28 (AVB 29) had exactly the level of the click on the 24R. So "None" everywhere means "not said here", not "nothing is connected". (finding N43)
+export const hearsOf = (con, other) => { const L = con?.hears || []; return L.length && L.every((h) => h && h.who === '') ? L.map((_, i) => ({ who: other, send: i + 1, guess: true })) : L; };
 // The number that a console hears on its own AVB input i: from whom, and which number there. Not known = the usual one to one from the other console.
-export function heardOn(con, other, i) { const h = con.hears?.[Math.ceil(i / 8) - 1]; return h ? { who: h.who, n: (h.send - 1) * 8 + ((i - 1) % 8) + 1 } : { who: other, n: i }; }
+export function heardOn(con, other, i) { const h = hearsOf(con, other)[Math.ceil(i / 8) - 1]; return h ? { who: h.who, n: (h.send - 1) * 8 + ((i - 1) % 8) + 1 } : { who: other, n: i }; }
 
 export function edgesOf({ c32, r24, sr }) {
   const E = [], racks = (!sr?.error && sr?.racks) || [], edge = (a, b, by) => E.push({ a, b, by }), con = { c32, r24 }, plays = (c) => !(c.send === 'analog' && c.src !== 'analog'); // plays: what it sends on is what it plays

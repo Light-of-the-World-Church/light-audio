@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Светлина - Аудио</title>
+<link rel="stylesheet" href="/app/base.css"><link rel="stylesheet" href="/app/cables.css"><link rel="stylesheet" href="/app/app.css">
+<link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-180.png"><meta name="apple-mobile-web-app-title" content="Светлина"></head><body>
+<a class="skip" href="#content">Към съдържанието</a>
+
+<!-- The frame: the same on every page. Nothing in it moves when a problem comes or goes. -->
+<div id="frame">
+ <header id="bar"><h1><a href="#live" title="Към „На живо“">Светлина<span> - Аудио</span></a></h1>
+  <nav id="places" aria-label="Места в програмата"></nav>
+  <div class="right"><span id="recind" role="status"></span><button id="newver" hidden>Нова версия</button>
+   <button id="findopen" class="icon" title="Търси канал, човек, страница или правило (клавиш /)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.7 12.7L18 18"/></svg><span>Търси</span><kbd>/</kbd></button>
+   <button id="setopen" class="icon" title="Режим, екран, наблюдение, телефони"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5.5h9M16 5.5h2M2 14.5h2M9 14.5h9"/><circle cx="13.5" cy="5.5" r="2.4"/><circle cx="6.5" cy="14.5" r="2.4"/></svg><span>Настройки</span></button></div></header>
+ <button id="strip" aria-expanded="false" aria-controls="pathbox" title="Пътят на звука от микрофона до колоните. Натисни за подробно."></button>
+ <div id="pathbox" hidden><div class="path" id="path" data-live></div></div>
+</div>
+<div class="lost" role="alert" hidden>Връзката с Мака прекъсна. Това на екрана може да е старо. Свързвам се пак сам.</div>
+<div class="banner" id="offbar" role="status" hidden><svg class="mark l-rest" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12M13 4v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span id="offtext"></span><button data-watch="on">Пусни наблюдението</button></div>
+<div class="banner" id="norec" role="status" hidden></div><div class="banner" id="replay" hidden></div>
+
+<main id="content" tabindex="-1">
+
+<!-- 1. Преди служба: готови ли сме? -->
+<div data-place="before" hidden>
+ <div class="lead"><div><p class="answer" id="preans" aria-live="polite"></p><p class="muted" id="presub"></p></div><div class="row"><button id="preflight" class="primary" data-off>Провери сега</button><button id="tolive" data-go="live" hidden>Свири се. Към „На живо“</button></div></div>
+ <div class="split"><nav class="steps" id="steps" aria-label="Стъпки преди служба"></nav>
+  <div class="panes">
+   <section data-view="check"><p class="needs small" hidden><span>Проверката гледа какво е в момента, затова трябва наблюдението да е пуснато.</span></p><div id="pre" aria-live="polite"></div></section>
+   <section data-view="eyes"><h2>Провери с очи</h2><p class="muted small lede">Тези неща не ги виждам. Отметките важат за днес и само на този екран.</p><ul class="check" id="eyes"></ul></section>
+   <section data-view="rec"><section id="recnow" hidden></section><div id="rcdaw" hidden></div><p id="rcremind" class="row lede" hidden></p><div id="rcsong" class="lede"></div>
+    <h2>Какво влиза в пистите</h2><p class="muted small">По последно записаната песен и връзките на пултовете.</p><p class="verdict" id="rcsay"></p><ul class="check" id="rclist"></ul><div id="rctracks"></div><div id="rcrows"></div><section id="rcways"></section><h2 class="gap">Правила за запис</h2><div id="rcrules"></div></section>
+   <section data-view="changes"><h2>Откакто всичко работеше</h2><p class="muted small lede">Сравнява с последното „Сега всичко работи“.</p><button id="since">Покажи разликите</button><div id="sinceout" aria-live="polite"></div><h2 class="gap">Връзки, различни от обичайните</h2><div id="chgsum"></div></section>
+   <section data-view="good"><h2>Звукът е наред?</h2><p class="muted lede">Запомни го. Ако после нещо спре, ще покажа какво се е променило оттогава.</p><div id="goodask"></div><p class="muted small" id="goodinfo"></p><div id="goodout" aria-live="polite"></div></section>
+  </div></div>
+</div>
+
+<!-- 2. На живо: наред ли е звукът? -->
+<div data-place="live" hidden>
+ <div class="live"><section id="now" aria-live="polite"><div class="nowtop"><p class="answer" id="head"></p><p class="muted" id="sub"></p></div><ol id="todo"></ol><div class="row nowbtn" id="nowbtn"></div><div id="others"></div></section>
+  <section id="lvbox"><div class="lvhead"><h2>Нива</h2><span class="row pb-modes" id="lvview"><button data-v="now">По канали</button><button data-v="three">В три точки</button><button data-v="past">Назад във времето</button></span><p class="muted small" id="lvinfo"></p></div>
+   <p class="needs small" hidden><span>Нивата се движат само когато наблюдението е пуснато.</span></p>
+   <div id="lvnow"><div id="lvrows" data-live></div><div id="lvgroups" class="row"></div></div><div id="lvthree" hidden><div class="lv num" id="lv" data-live></div></div>
+   <div id="lvpast" hidden><div class="row lede"><select id="gch" aria-label="Канал"></select><span class="row pb-modes" id="gspan"><button data-m="10">10 мин</button><button data-m="60">1 час</button><button data-m="180">3 часа</button></span></div><div id="graph"></div></div></section>
+  <aside class="rail"><section class="box" id="liverec"></section>
+   <section class="box" id="tempobox"><h2>Темпо от клика</h2><p class="needs small" hidden><span>Кликът се слуша само когато наблюдението е пуснато.</span></p><div data-live><p class="tempo" id="bpm"></p><p id="beat" class="small"></p><p id="delaynow" class="small"></p></div>
+    <details id="tempomore"><summary>Времена и тапнат дилей</summary><div class="row lede"><span class="small muted">Един удар на клика е</span><span class="row pb-modes"><button data-beat="1">четвърт</button><button data-beat="2">осмина</button></span></div><table id="parts"></table><p class="muted small" id="where"></p><h3>Тапнатият дилей до клика</h3><table id="taps"></table><p class="muted small">Само показва. Нищо не се изпраща към пулта.</p></details></section>
+   <section class="box"><h2>Последно</h2><ol class="log" id="log"></ol><button class="quiet flush" data-go="after/diary">Целият дневник</button></section></aside></div>
+</div>
+
+<!-- 3. След служба: какво стана и какво да оправим? -->
+<div data-place="after" hidden>
+ <div class="lead"><div><p class="answer" id="dayans"></p><p class="muted" id="daysub"></p></div><div class="row"><button id="dayprev" aria-label="Предишният ден">‹</button><select id="daypick" aria-label="Ден"></select><button id="daynext" aria-label="Следващият ден">›</button></div></div>
+ <div id="dayline"></div>
+ <div class="split"><nav class="steps" id="afters" aria-label="След служба"></nav>
+  <div class="panes">
+   <section data-view="issues"><h2>Какво иска внимание сега</h2><div id="alerts" data-live></div><div id="past"></div></section>
+   <section data-view="takes"><h2>Записано досега</h2><p class="muted small lede" id="rcdisk"></p><div id="rctakes"></div></section>
+   <section data-view="diary"><h2>Дневник</h2><div class="row lede" id="dfilter"></div><p class="muted small">Пълният дневник се пази по дни. Claude го чете оттам.</p><ol class="log" id="diary"></ol></section>
+   <section data-view="ask"><h2>Въпроси</h2><div id="questions"></div><form class="q" id="newq"><p><label for="nq">Запиши въпрос към Claude</label></p><div class="row nowrap"><input type="text" id="nq" maxlength="500" required><button>Запиши</button></div></form><p class="muted small" id="learn"></p></section>
+  </div></div>
+</div>
+
+<!-- 4. Системата: как е свързано и как работи? -->
+<div data-place="system" hidden><nav class="menu2" id="sysmenu" aria-label="Системата"></nav>
+ <div class="panes">
+  <section data-view="wires"><h2 class="sr">Връзки</h2>
+   <div class="pb-bar"><span class="row pb-modes" id="when"><button data-w="was" title="Как беше свързано в друг ден">Беше</button><button data-w="now">Сега</button><button data-w="draft" title="Какво би станало, ако смениш нещо. Само сметка.">Чернова</button></span>
+    <div class="row" id="ptools" hidden><span class="row pb-modes" id="pmode" hidden><button data-m="service">Служба</button><button data-m="studio">Studio One</button><button data-m="all">Заедно</button></span><input type="search" id="pfind" placeholder="Намери: вокал, 7" aria-label="Намери канал по име или номер" title="Светва пътя на всеки канал с това име или номер"><select id="pear" aria-label="Миксът в ушите на един изпълнител" title="Кой какво чува: светват каналите, които влизат в неговия IEM" hidden></select>
+     <button id="many" aria-pressed="false" title="Всяко натискане добавя канал към избраните">Няколко</button>
+     <details class="drop" id="look"><summary>Изглед</summary><div><button id="pcol" title="Без цветове всичко е спокойно, а избраният път пак светва в своя цвят">Цветове</button><button id="onlyused" aria-pressed="false" title="Празните номера изчезват, заетите остават на същото ниво">Само заетите</button><button id="spare" aria-pressed="false" title="Показва и резервния път направо по мрежата, без Мака">Резерв по AVB</button><button id="stops" aria-pressed="false" title="Показва и всичко, което е настроено на пултовете, но сега не свири">Спрени</button></div></details></div>
+    <span class="row pb-modes" id="views" hidden><button data-v="plan" title="Уредите и как са настроени един към друг">Схема</button><button data-v="cables">Кабели</button><button data-v="rows">Канал по канал</button></span></div>
+   <div id="devs2" role="status"></div><div id="chg"></div>
+   <div class="board"><div class="boardmain">
+     <div id="cables" hidden><div id="s1" class="panel" hidden></div><div class="pb-head" id="pbhead"></div><div class="pb-wrap"><div class="pb-scroll" id="pb" tabindex="0" role="group" aria-label="Връзки, плъзгат се настрани"></div></div></div>
+     <div id="plan" hidden><div id="plsay" class="pl-say" aria-live="polite"></div><div class="pb-wrap"><div class="pb-scroll" id="pl" tabindex="0" role="group" aria-label="Схема на уредите, плъзга се настрани"></div></div></div>
+     <div id="rows"><div class="row spread"><p class="muted small">Избери канал, за да светне само неговият път.</p><div class="row pb-modes"><button id="byname" aria-pressed="true">По име</button><button id="bynum" aria-pressed="false">По номера</button></div></div><div class="scroll" id="wires"></div><div id="picked"></div></div></div>
+    <aside id="side" hidden aria-label="Беше и Чернова"></aside></div></section>
+  <section data-view="help"><div class="cols"><section><h2>Помощ</h2><p class="muted small">Правила от ръководствата, за нашата система. При предупреждение нужното правило се показва и там.</p><form class="row nowrap lede" id="find"><input type="search" id="fq" aria-label="Какво става?" placeholder="Какво става? Например: микрофония, няма звук, 48V"><button>Търси</button></form><div id="found"></div><div id="rules"></div></section><section><h2>Ръководства</h2><p class="muted small">Отварят се тук, вътре в програмата.</p><div id="books"></div></section></div></section>
+  <section data-view="players"><div class="cols"><section><h2>За музикантите</h2><p class="muted small">Ableton Live, Show на Studio One, клик, фонови записи и IEM от телефон.</p><div id="plrules"></div></section><section><h2>Ръководства</h2><div id="plbooks"></div></section></div></section>
+  <section data-view="deep"><h2>Всичко, което пултът казва</h2><p class="muted small" id="deepinfo">Търси по път или стойност, например „ch8 comp“ или „48v“.</p><form class="row lede" id="deep"><label>Пулт<select name="c"><option value="c32">32-ката</option><option value="r24">24R</option></select></label><label class="grow">Търсене<input type="search" name="q" value="line/ch8/ gate"></label><button>Покажи</button></form><div class="scroll"><table id="params"></table></div></section>
+  <section data-view="versions"><h2>Версии</h2><p class="muted small lede">Кое имаме и кое чака. Сега нищо не се обновява, това е за решение след празниците.</p><div class="scroll"><table id="vers"></table></div><div id="verrules" class="gap"></div></section>
+  <section data-view="access"><div class="cols"><section><h2>Отвори от телефон или таблет</h2><div id="lan"></div></section><section><h2>Допуснати устройства</h2><div id="devs"></div></section></div></section>
+ </div>
+</div>
+</main>
+
+<dialog id="card" class="sheet" aria-labelledby="cardname"></dialog>
+<dialog id="more" class="sheet" aria-label="Подробно за проблема"></dialog>
+<dialog id="palette" aria-label="Търсене"><input type="search" id="pq" placeholder="Канал, човек, страница или какво става" autocomplete="off" aria-controls="phits"><div id="phits" role="listbox"></div><p class="muted small">Стрелки и Enter. Имената се намират и на кирилица, и на латиница.</p></dialog>
+<dialog id="screen" class="sheet" aria-labelledby="settitle"><div class="sheethead"><h2 id="settitle">Настройки</h2><button class="quiet" data-close>Затвори</button></div>
+ <h3>Режим</h3><p class="muted small">Режимът е какво се вижда. Тук си Техник и виждаш всичко. Може да погледнеш и какво вижда другият.</p><div class="row pb-modes" id="modes"><button aria-pressed="true">Техник</button><button data-as="/phone">Доброволец</button><button data-as="/ears">Музикант</button></div><p class="small lede"><a href="/screen?as=1">Екранът в залата</a></p>
+ <h3>Екран</h3><div class="row pb-modes" id="theme"><button data-t="dark">Тъмен</button><button data-t="light">Светъл</button><button data-t="hall">За залата</button></div><p class="muted small" id="themesay"></p><button id="touch" class="lede"></button>
+ <h3>Наблюдение</h3><p class="small" id="watchsay"></p><button id="watch" hidden>Спри наблюдението</button><button data-watch="on" hidden>Пусни наблюдението</button>
+ <h3>Телефони</h3><button data-go="system/access" id="toaccess">Телефони и достъп</button><p class="muted small" id="noaccess" hidden>Кодовете се дават само от Мака.</p>
+ <h3>Клавиши</h3><p class="muted small keys"><kbd>1</kbd> до <kbd>4</kbd> сменят мястото, <kbd>/</kbd> отваря търсенето, <kbd>Esc</kbd> затваря.</p>
+ <h3>Програмата</h3><p class="muted small" id="verinfo"></p><p class="small"><a href="/old">Старият изглед</a> <span class="muted">остава още една версия, за всеки случай.</span></p></dialog>
+<dialog id="verbox" aria-labelledby="vertitle"><h2 id="vertitle">Нова версия</h2><p id="vernote"></p><p class="muted" id="verhow"></p><p id="verbad" role="status"></p><div class="row"><button id="vergo" class="primary">Зареди сега</button><button class="quiet" id="verno">По-късно</button></div></dialog>
+<dialog id="stopbox" aria-labelledby="stoptitle"><h2 id="stoptitle">Да спра ли наблюдението?</h2><p>Звукът и пултовете не се променят. Всичко остава на екрана такова, каквото е сега.</p><p class="muted">Докато е спряно, дневникът и нивата не се записват и няма да те предупреждавам за проблеми.</p><div class="row"><button id="stopyes" class="primary">Спри</button><button class="quiet" id="stopno">Не сега</button></div></dialog>
+<script src="/app/live.js"></script><script src="/app/manual.js"></script><script src="/app/patch.js"></script><script src="/app/plan.js"></script><script src="/app/graph.js"></script><script src="/app/qr.js"></script>
+<script src="/app/app.js"></script><script src="/app/before.js"></script><script src="/app/onair.js"></script><script src="/app/after.js"></script><script src="/app/system.js"></script><script src="/app/draft.js"></script><script src="/app/card.js"></script><script>Live.start();</script></body></html>

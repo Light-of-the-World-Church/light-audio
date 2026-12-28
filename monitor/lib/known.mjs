@@ -4,31 +4,9 @@
 //   normal  device -> scene, snapshot or song -> the connections that a person accepted
 //   changes every difference found, with the answer: did we do it, and why. Claude reads changes.json when asked.
 import fs from 'node:fs'; import path from 'node:path';
-import { flatten, dropPrivate, consoleModel } from './state.mjs'; import { SOURCE_NAME } from './sound.mjs'; import { wiringOf, diffWiring } from './wiring.mjs';
-export const LABEL = { r24: '24R', c32: '32-ката', sr: 'SuperRack', song: 'Studio One' };
+import { flatten, dropPrivate, consoleModel } from './state.mjs'; import { wiringOf, diffWiring, LABEL, placeOf, wiresOf, differ } from './wiring.mjs';
+export { LABEL, placeOf, wiresOf, differ };
 const BY = { r24: 'Друга сцена на 24R', c32: 'Друга сцена на 32-ката', sr: 'Друга снимка в SuperRack', song: 'Друга песен в Studio One' };
-export const placeOf = (id, m) => (id === 'sr' ? m.snapshot || '' : id === 'song' ? m.name || '' : [m.project, m.scene].filter(Boolean).join(' / '));
-
-// All connections of one device as a flat list. Faders, mutes and tone are not here: they are supposed to move.
-export function wiresOf(id, m) {
-  const w = {}, num = (v) => v || 'празно', sent = (v) => (!v ? 'празно' : v <= 32 ? `канал ${v}` : `микс ${v}`), port = (l) => l.map((x) => (x.avb ? `AVB ${x.avb}` : x.usb ? `USB ${x.usb}` : `iMac ${x.mac}`)).join(' + ') || 'празно';
-  if (id === 'sr') { for (const r of m.racks) { w[`rack${r.rack}:name`] = r.name; w[`rack${r.rack}:in`] = port(r.in); w[`rack${r.rack}:out`] = port(r.out); } return w; }
-  if (id === 'song') { for (const [k, list] of [['in', m.ins], ['out', m.outs]]) for (const x of list) { let key = `${k}:${x.name}`; while (key in w) key += ' (още един)'; w[key] = port(x.ports); } return w; }
-  for (const c of m.channels) { const k = `ch${c.n}`; w[`${k}:in`] = `${SOURCE_NAME[c.src]} ${num(c[c.src])}`; w[`${k}:send`] = `${c.send === 'analog' ? 'аналоговия си вход' : 'звука, който свири'}${c.postDsp ? ', обработен' : ''}`; w[`${k}:name`] = c.name || 'без име'; if (id === 'c32' && c.src !== 'avb') w[`${k}:spare`] = `AVB ${num(c.avb)}`; }
-  for (const [i, v] of Object.entries(m.avbSend)) w[`avb${i}`] = sent(v); if (id === 'c32') for (const [i, v] of Object.entries(m.usbSend || {})) w[`usb${i}`] = sent(v);
-  for (const r of m.returns || []) w[`ret${r.n}:in`] = `${SOURCE_NAME[r.src]}${r.src === 'usb' ? ` ${num(r.usb)}` : r.src === 'avb' ? ` ${num(r.avb)}` : ''}`;
-  if (m.main) { w['main:in'] = m.main.external ? `AVB ${m.main.avbIn.join('/')}` : 'собствения си микс'; w['main:send'] = m.main.postDsp ? 'след фейдъра' : 'преди фейдъра, mute и лимитера'; }
-  return w;
-}
-const ROW = { ch: { c32: 'c32', r24: 'r24' }, avb: { r24: 'avb' }, ret: { c32: 'ret' }, rack: { sr: 'sr' }, main: { c32: 'm32', r24: 'm24' } };
-function said(id, key, m) { // what it is called for a person, and which row of the picture it belongs to
-  const [, kind, n = '', what = ''] = /^(ch|avb|usb|ret|rack|main|in|out)(\d*):?(.*)$/s.exec(key), row = kind === 'in' || kind === 'out' ? (() => { const x = (kind === 'in' ? m.ins : m.outs).find((y) => y.name === what); return x && `s1${kind[0]}-${x.n}`; })() : ROW[kind]?.[id] && `${ROW[kind][id]}-${n || 1}`;
-  const name = kind === 'ch' ? m.channels[n - 1]?.name : kind === 'rack' ? m.racks.find((r) => r.rack === +n)?.name : '', who = `${{ ch: 'канал', rack: 'рак' }[kind] || ''} ${n}${name && what !== 'name' ? ` „${name}“` : ''}`.trim();
-  const text = kind === 'avb' ? `AVB ${n} от ${LABEL[id]}` : kind === 'usb' ? `USB ${n} към Мака` : kind === 'in' ? `вход „${what}“` : kind === 'out' ? `изход „${what}“` : kind === 'main' ? (what === 'in' ? 'Main взима от' : 'Main праща по мрежата') : kind === 'ret' ? `${m.returns.find((r) => r.n === +n)?.name || `стерео вход ${n}`}, вход` : `${who}, ${{ in: 'вход', out: 'изход', name: 'име', spare: 'резерв', send: 'праща по мрежата' }[what]}`;
-  return { what: text, row };
-}
-const risky = (key) => /^main:|^ch\d+:send$/.test(key); // these can stop a microphone or take the Main out of our hands, while the channel looks untouched
-export const differ = (id, was, is, m) => [...new Set([...Object.keys(was), ...Object.keys(is)])].filter((k) => was[k] !== is[k] && !(k.endsWith(':spare') && (!(k in was) || !(k in is)))).map((k) => ({ key: k, ...said(id, k, m), from: was[k] ?? 'няма', to: is[k] ?? 'няма', ...(risky(k) && { risky: true }) })).sort((a, b) => !!b.risky - !!a.risky);
 
 export class Known {
   constructor(file, dir) { this.file = file; this.dir = dir; for (const d of [path.dirname(file), dir]) fs.mkdirSync(d, { recursive: true }); this.last = this.#load(file, {}); this.normal = this.#load(path.join(dir, 'normal.json'), {}); this.changes = this.#load(path.join(dir, 'changes.json'), []); this.wait = {}; }

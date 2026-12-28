@@ -1,0 +1,25 @@
+// card.mjs: everything about one channel in one place. First of all: does it reach the hall, and if not, where does it stop. Pure: only puts together what was already read.
+import { traceChannels, mainLink } from './sound.mjs'; import { mainBy, patchOf } from './patch.mjs'; import { earsOf } from './ears.mjs'; import { tracksOf } from './record.mjs';
+const real = (g) => g && !/^Ax \d+$/.test(g.name || '');
+// The way of one channel of the 32 to the speakers, step by step. The first step that is shut is where it stops. Levels are not here: the screen has them live.
+function hall({ c32, r24 }, c, t) {
+  if (t.problem) return { at: t.rack || t.src === 'usb' ? 'sr' : 'in', text: t.problem };
+  const no = c[c.src]; if (!no && c.src !== 'analog') return { at: 'c32', text: 'на 32-ката не е избран номер на входа' };
+  if (c.src === 'avb' && r24 && !t.direct) return { at: 'c32', text: `слуша AVB ${c.avb}, а там 24R не праща канал` };
+  if (c.mute) return { at: 'c32', text: 'каналът е на mute на 32-ката' }; if (!(c.fader > 0.5)) return { at: 'c32', text: 'фейдърът на 32-ката е долу' };
+  const groups = groupsOf(c32, c), ways = groups.filter((g) => g.toMain); if (!c.toMain && !ways.length) return { at: 'main', text: 'не отива в Main нито направо, нито през група', wanted: true };
+  if (!c.toMain && ways.every((g) => g.mute)) return { at: 'main', text: `групата ${ways.map((g) => g.name).join(', ')} е на mute` }; if (!c.toMain && ways.every((g) => g.mute || !(g.fader > 0.5))) return { at: 'main', text: `фейдърът на ${ways.map((g) => g.name).join(', ')} е долу` };
+  if (c32.main?.mute) return { at: 'main', text: 'Main на 32-ката е на mute' }; if (r24?.main && !mainLink(c32, r24)) return { at: 'out', text: 'Main на 24R не взима от 32-ката' }; if (r24?.main?.mute) return { at: 'out', text: 'Main на 24R е на mute' };
+  return null;
+}
+export const groupsOf = (con, c) => [...(con.sub || []).filter((g) => (c.subs || []).includes(g.n)), ...(con.aux || []).filter((g) => g.group && (c.aux || []).includes(g.n))].filter(real).map(({ n, name, mute, toMain, fader }) => ({ n, name: name || `група ${n}`, mute: !!mute, toMain: !!toMain, fader }));
+export function cardOf(seen, id) {
+  const [con, no] = String(id).split('-'), n = Number(no), { c32, r24, sr, song } = seen; if (!['c32', 'r24'].includes(con) || !(n >= 1 && n <= 32)) return null;
+  const T = c32 ? traceChannels(c32, r24, sr?.error ? null : sr) : [], all = T.filter((t) => (con === 'c32' ? t.n === n : t.stageCh === n || t.direct?.ch === n)), t = all[0] || null; if (con === 'c32' && !c32) return null; if (con === 'r24' && !r24) return null;
+  const c = t && c32.channels[t.n - 1], s = r24?.channels[(con === 'r24' ? n : t?.stageCh || t?.direct?.ch || 0) - 1] || null, from = t ? (t.direct?.origin || t.origin || (t.src === 'analog' ? { dev: '32-ката', input: t.input } : null)) : s?.src === 'analog' ? { dev: '24R', input: s.analog } : null;
+  const steps = [from && { k: 'in', what: 'Вход', id: `${from.dev === '24R' ? 'a24' : 'a32'}-${from.input}`, text: `гнездо ${from.input} на ${from.dev}` }, s && { k: 'r24', what: '24R', id: `r24-${s.n}`, text: `канал ${s.n}${s.name ? ` „${s.name}“` : ''}`, mute: !!s.mute }, t?.rack && { k: 'sr', what: 'SuperRack', id: `sr-${t.rack}`, text: `рак ${t.rack} „${t.rackName}“, ${t.plugins} ${t.plugins === 1 ? 'плъгин' : 'плъгина'}` }, c && { k: 'c32', what: '32-ката', id: `c32-${c.n}`, text: `канал ${c.n} „${c.name || 'без име'}“, взима от ${{ usb: 'USB', avb: 'AVB', analog: 'гнездо', sd: 'SD' }[c.src]} ${c[c.src]}`, mute: !!c.mute, fader: c.fader }, c && { k: 'main', what: 'Main', id: 'm32-1', text: c.n in mainBy(c32) ? 'през Main на 32-ката към 24R и залата' : 'не отива в Main' }].filter(Boolean);
+  const ears = r24 && s ? earsOf({ r24 }).map((e) => ({ n: e.n, who: e.who, mute: e.mute, v: e.rows.find((r) => r.n === s.n)?.v ?? null })) : [], tracks = song ? tracksOf(song, { c32, r24 }).filter((x) => x.legs.some((l) => (l.con === 'c32' && l.ch === c?.n) || (l.con === 'r24' && l.ch === s?.n))).map((x) => ({ n: x.n, name: x.name, raw: x.legs.some((l) => l.con === 'r24'), say: x.say })) : [];
+  return { id: c ? `c32-${c.n}` : `r24-${n}`, name: c?.name || s?.name || `Канал ${n}`, c32: c ? { n: c.n, mute: !!c.mute, fader: c.fader, src: c.src, input: c[c.src], phantom: !!c.phantom, gain: c.gain, groups: groupsOf(c32, c), toMain: !!c.toMain, postDsp: !!c.postDsp } : null, r24: s ? { n: s.n, name: s.name, mute: !!s.mute, fader: s.fader, src: s.src, input: s[s.src], phantom: !!s.phantom, gain: s.gain, groups: groupsOf(r24, s) } : null,
+    stop: c ? hall({ c32, r24 }, c, t) : { at: 'r24', text: 'този канал на 24R не стига до 32-ката', wanted: true }, steps, ears, tracks, song: song?.name || null, backup: t && t.backup !== 'none' ? { state: t.backup, avb: t.backupNow, name: t.backupName, need: t.avbNeeded } : null, more: all.slice(1).map((x) => ({ id: `c32-${x.n}`, name: x.name })) };
+}
+export const cards = (seen) => { const p = patchOf(seen); return p ? p.cols.flatMap((k) => k.groups.flatMap((g) => g.rows)).filter((r) => /^(c32|r24)-/.test(r.id) && r.on && r.name).map((r) => ({ id: r.id, name: r.name })) : []; };

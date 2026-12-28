@@ -3,6 +3,7 @@
 import fs from 'node:fs'; import os from 'node:os'; import net from 'node:net'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { spawn, execFileSync } from 'node:child_process';
 const hash = (dir, files) => { const h = createHash('sha1'); for (const f of files) h.update(f).update(fs.readFileSync(path.join(dir, f))); return h.digest('hex').slice(0, 12); };
 const list = (dir, sub, end) => fs.readdirSync(path.join(dir, sub)).filter((f) => end.test(f) && !f.startsWith('.')).sort().map((f) => `${sub}/${f}`);
+export const appHash = (dir) => hash(dir, list(dir, 'app', /\.(html|js|css|png)$/)); // tools/release.mjs writes it in ui/pages.js, so a change in app/ is a new version for an older program too
 export const stamp = (dir) => { const code = hash(dir, ['server.mjs', ...list(dir, 'lib', /\.mjs$/)]), ui = hash(dir, list(dir, 'ui', /\.(html|js|css|png|webmanifest)$/)); return { code, ui, v: `${code}-${ui}` }; };
 
 export class Versions {
@@ -27,7 +28,7 @@ export async function trial(dir, limit = 20000) { // null = it works, otherwise 
     if (await Promise.race([all, wait(limit).then(() => 'late')]) !== 0) return `частите не се зареждат: ${err.trim().slice(-200) || 'няма отговор'}`;
     const p = run(['server.mjs', '--replay', '--port', String(port), '--data', path.join(tmp, 'data'), '--access', path.join(tmp, 'access.json'), '--minutes', '1']); p.on('exit', (c) => { ended = c; });
     const get = (u) => fetch(`http://127.0.0.1:${port}${u}`, { signal: AbortSignal.timeout(3000) }); const until = Date.now() + limit;
-    while (Date.now() < until && ended === null) { await wait(300); try { const s = await get('/api/state'); if (s.status !== 200) continue; const d = await s.json(); if (!d.v) return 'отговорът е непълен'; for (const u of ['/', '/live.js', '/patch.js', '/plan.js', '/graph.js', '/manual.js', '/api/guide', '/style.css', '/phone', '/ears', '/screen']) if ((await get(u)).status !== 200) return `липсва ${u}`; return null; } catch {} }
+    while (Date.now() < until && ended === null) { await wait(300); try { const s = await get('/api/state'); if (s.status !== 200) continue; const d = await s.json(); if (!d.v) return 'отговорът е непълен'; for (const u of ['/', '/live.js', '/patch.js', '/plan.js', '/graph.js', '/manual.js', '/api/guide', '/style.css', '/old', '/app/base.css', '/app/app.css', '/app/app.js', '/app/patch.js', '/app/draft.js', '/api/days', '/phone', '/ears', '/screen', '/pair']) if ((await get(u)).status !== 200) return `липсва ${u}`; return null; } catch {} }
     return ended === null ? 'не отговаря навреме' : `спря сама: ${err.trim().slice(-200)}`;
   } catch (e) { return e.message; } finally { for (const k of kids) k.kill('SIGKILL'); fs.rmSync(tmp, { recursive: true, force: true }); }
 }

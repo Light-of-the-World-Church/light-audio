@@ -1,0 +1,709 @@
+{
+ "pages": {
+  "/": "200 text/html; charset=utf-8",
+  "/phone": "200 text/html; charset=utf-8",
+  "/ears": "200 text/html; charset=utf-8",
+  "/screen": "200 text/html; charset=utf-8",
+  "/pair": "200 text/html; charset=utf-8",
+  "/style.css": "200 text/css; charset=utf-8",
+  "/live.js": "200 text/javascript; charset=utf-8",
+  "/patch.js": "200 text/javascript; charset=utf-8",
+  "/plan.js": "200 text/javascript; charset=utf-8",
+  "/graph.js": "200 text/javascript; charset=utf-8",
+  "/hold.js": "200 text/javascript; charset=utf-8",
+  "/manual.js": "200 text/javascript; charset=utf-8",
+  "/app.webmanifest": "200 application/manifest+json",
+  "/icon-180.png": "200 image/png",
+  "/icon-512.png": "200 image/png"
+ },
+ "gets": {
+  "/api/state": {
+   "status": 200,
+   "shape": {
+    "at": "number",
+    "box": "нищо",
+    "changes": [
+     "?"
+    ],
+    "consoles": {
+     "c32": {
+      "firmware": "string",
+      "model": "string",
+      "params": "number",
+      "project": "string",
+      "scene": "string"
+     },
+     "r24": {
+      "firmware": "string",
+      "model": "string",
+      "params": "number",
+      "project": "string",
+      "scene": "string"
+     }
+    },
+    "daw": "нищо",
+    "devices": [
+     "?"
+    ],
+    "diary": [
+     {
+      "kind": "string",
+      "t": "number",
+      "text": "string"
+     }
+    ],
+    "ears": [
+     {
+      "fader": "number",
+      "mute": "boolean",
+      "n": "number",
+      "name": "string"
+     }
+    ],
+    "good": [
+     "?"
+    ],
+    "guideKey": "string",
+    "issues": [
+     {
+      "comments": [
+       "?"
+      ],
+      "evidence": "string",
+      "first": "string",
+      "id": "string",
+      "last": "string",
+      "level": "string",
+      "solved": "нищо",
+      "times": "number",
+      "title": "string",
+      "where": "string"
+     }
+    ],
+    "lan": "нищо",
+    "learning": {
+     "days": "number",
+     "facts": "number",
+     "need": "number"
+    },
+    "meters": "boolean",
+    "mics": [
+     {
+      "fader": "number",
+      "mute": "boolean",
+      "n": "number",
+      "name": "string"
+     }
+    ],
+    "mode": "string",
+    "patchKey": "string",
+    "questions": [
+     {
+      "answer": "нищо",
+      "asked": "string",
+      "id": "string",
+      "text": "string",
+      "to": "string",
+      "why": "string"
+     }
+    ],
+    "rec": "нищо",
+    "remind": {
+     "due": "нищо",
+     "skip": "boolean"
+    },
+    "replay": {
+     "at": "number",
+     "frames": [
+      {
+       "label": "string",
+       "note": "string"
+      }
+     ]
+    },
+    "role": "string",
+    "systems": [
+     {
+      "alerts": [
+       {
+        "ask": "string",
+        "evidence": "string",
+        "id": "string",
+        "kb": "string",
+        "level": "string",
+        "steps": [
+         "string"
+        ],
+        "sure": "string",
+        "title": "string",
+        "verdict": "нищо",
+        "where": "string",
+        "why": "string"
+       }
+      ],
+      "chain": [
+       {
+        "detail": "string",
+        "id": "string",
+        "level": "string",
+        "title": "string"
+       }
+      ],
+      "headline": "string",
+      "id": "string",
+      "level": "string",
+      "resting": "boolean",
+      "title": "string",
+      "trace": [
+       {
+        "active": "boolean",
+        "avbNeeded": "number",
+        "backup": "string",
+        "backupName": "string",
+        "backupNow": "number",
+        "direct": {
+         "ch": "number",
+         "name": "string",
+         "origin": {
+          "dev": "string",
+          "input": "number"
+         }
+        },
+        "fader": "number",
+        "input": "number",
+        "mute": "boolean",
+        "n": "number",
+        "name": "string",
+        "origin": {
+         "dev": "string",
+         "input": "number",
+         "via": "number"
+        },
+        "phantom": "boolean",
+        "plugins": "number",
+        "problem": "string",
+        "rack": "number",
+        "rackName": "string",
+        "src": "string",
+        "stageCh": "number",
+        "stageName": "string"
+       }
+      ]
+     }
+    ],
+    "update": "нищо",
+    "v": "string",
+    "watch": {
+     "off": "нищо"
+    },
+    "wiring": [
+     {
+      "at": "string",
+      "changes": "number",
+      "good": "boolean",
+      "id": "string",
+      "note": "string"
+     }
+    ]
+   }
+  },
+  "/api/patch": {
+   "status": 200,
+   "shape": {
+    "key": "string",
+    "patch": {
+     "chg": {},
+     "cols": [
+      {
+       "groups": [
+        {
+         "rows": [
+          {
+           "back": "number",
+           "c": "number",
+           "ends": [
+            "string"
+           ],
+           "gives": {
+            "avb": "number",
+            "name": "string",
+            "socket": "number",
+            "to": "number"
+           },
+           "id": "string",
+           "lay": [
+            "number"
+           ],
+           "lost": [
+            "number"
+           ],
+           "mute": "boolean",
+           "n": "number",
+           "name": "string",
+           "on": "boolean",
+           "shut": "boolean",
+           "src": "string",
+           "stop": "boolean",
+           "tag": "string"
+          }
+         ],
+         "title": "string"
+        }
+       ],
+       "id": "string",
+       "mix": "boolean",
+       "title": "string"
+      }
+     ],
+     "dev": {},
+     "ears": [
+      {
+       "from": [
+        "number"
+       ],
+       "n": "number",
+       "name": "string"
+      }
+     ],
+     "links": [
+      {
+       "a": "string",
+       "b": "string",
+       "backup": "boolean",
+       "by": "number",
+       "c": "number",
+       "kind": "string",
+       "pa": "string",
+       "pb": "string",
+       "stop": "boolean",
+       "via": "number"
+      }
+     ],
+     "loops": [
+      "?"
+     ],
+     "main": {
+      "avb": [
+       "number"
+      ],
+      "ch": {
+       "#": [
+        "string"
+       ]
+      },
+      "mute24": "boolean",
+      "mute32": "boolean",
+      "ok": "boolean"
+     },
+     "plan": {
+      "boxes": [
+       {
+        "col": "number",
+        "id": "string",
+        "rows": [
+         {
+          "free": "boolean",
+          "from": "number",
+          "id": "string",
+          "kind": "string",
+          "moved": "boolean",
+          "note": "string",
+          "sfrom": "number",
+          "side": "string",
+          "sto": "number",
+          "to": "number",
+          "who": "string"
+         }
+        ],
+        "sub": "string",
+        "title": "string"
+       }
+      ],
+      "lines": [
+       {
+        "a": "string",
+        "b": "string",
+        "kind": "string",
+        "n": "number"
+       }
+      ],
+      "warn": [
+       "?"
+      ]
+     },
+     "side": {
+      "avbOut": [
+       "?"
+      ],
+      "sends": {
+       "avb": {
+        "#": {
+         "ch": "number",
+         "mix": "number",
+         "name": "string",
+         "socket": "number"
+        }
+       },
+       "usb": {
+        "#": {
+         "ch": "number",
+         "mix": "number",
+         "name": "string",
+         "socket": "number"
+        }
+       }
+      },
+      "usbIn": [
+       "?"
+      ]
+     },
+     "wait": [
+      "?"
+     ]
+    }
+   }
+  },
+  "/api/versions": {
+   "status": 200,
+   "shape": {
+    "firmware": {
+     "c32": "string",
+     "r24": "string"
+    },
+    "rows": [
+     {
+      "good": "string",
+      "have": "string",
+      "last": "string",
+      "risk": "string",
+      "what": "string"
+     }
+    ]
+   }
+  },
+  "/api/alerts": {
+   "status": 200,
+   "shape": {
+    "alerts": [
+     {
+      "id": "string",
+      "level": "string",
+      "title": "string",
+      "where": "string"
+     }
+    ],
+    "ready": "boolean"
+   }
+  },
+  "/api/ears": {
+   "status": 200,
+   "shape": {
+    "at": "нищо",
+    "list": [
+     {
+      "con": "string",
+      "fader": "number",
+      "id": "string",
+      "mute": "boolean",
+      "n": "number",
+      "name": "string",
+      "pair": "boolean",
+      "rows": [
+       {
+        "n": "number",
+        "name": "string",
+        "v": "number"
+       }
+      ],
+      "who": "string"
+     }
+    ],
+    "old": "нищо"
+   }
+  },
+  "/api/guide": {
+   "status": 200,
+   "shape": {
+    "books": [
+     {
+      "bg": "string",
+      "file": "string",
+      "group": "string",
+      "here": "boolean",
+      "id": "string",
+      "off": "number",
+      "title": "string",
+      "topics": [
+       {
+        "f": "string",
+        "g": "string",
+        "id": "string",
+        "t": "string"
+       }
+      ],
+      "web": "string"
+     }
+    ],
+    "key": "string",
+    "rules": [
+     {
+      "alerts": [
+       "string"
+      ],
+      "care": "string",
+      "group": "string",
+      "id": "string",
+      "links": [
+       {
+        "text": "string",
+        "url": "string"
+       }
+      ],
+      "pages": [
+       {
+        "book": "string",
+        "page": "number",
+        "topic": "string"
+       }
+      ],
+      "steps": [
+       "string"
+      ],
+      "title": "string",
+      "when": "string",
+      "why": "string"
+     }
+    ]
+   }
+  },
+  "/api/search?q=48V": {
+   "status": 200,
+   "shape": {
+    "hits": [
+     {
+      "excerpt": "string",
+      "file": "string",
+      "title": "string"
+     }
+    ],
+    "rules": [
+     "string"
+    ]
+   }
+  },
+  "/api/params?c=c32&q=line/ch8": {
+   "status": 200,
+   "shape": {
+    "found": "number",
+    "items": [
+     {
+      "k": "string",
+      "real": "number",
+      "unit": "string",
+      "v": "разно"
+     }
+    ],
+    "total": "number"
+   }
+  },
+  "/api/params?c=r24&q=main": {
+   "status": 200,
+   "shape": {
+    "found": "number",
+    "items": [
+     {
+      "k": "string",
+      "real": "number",
+      "v": "разно"
+     }
+    ],
+    "total": "number"
+   }
+  },
+  "/api/recordings": {
+   "status": 200,
+   "shape": {
+    "disk": {
+     "freeGB": "number",
+     "totalGB": "number"
+    },
+    "places": [
+     {
+      "folder": "string",
+      "folders": [
+       {
+        "at": "number",
+        "files": "number",
+        "name": "string",
+        "size": "number"
+       }
+      ],
+      "takes": [
+       {
+        "at": "number",
+        "cloud": "number",
+        "files": "number",
+        "now": "boolean",
+        "sec": "number",
+        "size": "number"
+       }
+      ],
+      "total": "number"
+     }
+    ]
+   }
+  },
+  "/api/history?ch=b1,m1&from=1000&to=600000": {
+   "status": 200,
+   "shape": {
+    "names": "нищо",
+    "rows": [
+     "?"
+    ],
+    "step": "number",
+    "want": [
+     "string"
+    ]
+   }
+  }
+ },
+ "posts": {
+  "/api/preflight": {
+   "status": 200,
+   "shape": {
+    "at": "number",
+    "items": [
+     {
+      "detail": "string",
+      "state": "string",
+      "title": "string"
+     }
+    ],
+    "people": [
+     "string"
+    ],
+    "text": "string",
+    "verdict": "string"
+   }
+  },
+  "/api/good": {
+   "status": 200,
+   "shape": {
+    "id": "string"
+   }
+  },
+  "/api/draft": {
+   "status": 200,
+   "shape": {
+    "affected": [
+     {
+      "from": "string",
+      "n": "number",
+      "name": "string",
+      "open": "boolean",
+      "to": "string"
+     }
+    ],
+    "trace": [
+     {
+      "active": "boolean",
+      "avbNeeded": "number",
+      "backup": "string",
+      "backupName": "string",
+      "backupNow": "number",
+      "direct": {
+       "ch": "number",
+       "name": "string",
+       "origin": {
+        "dev": "string",
+        "input": "number"
+       }
+      },
+      "fader": "number",
+      "input": "number",
+      "mute": "boolean",
+      "n": "number",
+      "name": "string",
+      "origin": {
+       "dev": "string",
+       "input": "number",
+       "via": "number"
+      },
+      "phantom": "boolean",
+      "plugins": "number",
+      "problem": "string",
+      "rack": "number",
+      "rackName": "string",
+      "src": "string",
+      "stageCh": "number",
+      "stageName": "string"
+     }
+    ],
+    "wires": [
+     {
+      "from": "string",
+      "to": "string",
+      "what": "string"
+     }
+    ]
+   }
+  },
+  "/api/ask": {
+   "status": 200,
+   "shape": {
+    "ok": "boolean"
+   }
+  },
+  "/api/norec": {
+   "status": 200,
+   "shape": {
+    "ok": "boolean",
+    "skip": "boolean"
+   }
+  },
+  "/api/frame": {
+   "status": 200,
+   "shape": {
+    "ok": "boolean"
+   }
+  },
+  "/api/access/code": {
+   "status": 200,
+   "shape": {
+    "code": "string",
+    "role": "string",
+    "until": "number"
+   }
+  },
+  "/api/watch": {
+   "status": 409,
+   "shape": {
+    "error": "string"
+   }
+  },
+  "/api/update": {
+   "status": 200,
+   "shape": {
+    "ok": "boolean"
+   }
+  },
+  "/api/comment": {
+   "status": 200,
+   "shape": {
+    "ok": "boolean"
+   }
+  },
+  "/api/solve": {
+   "status": 200,
+   "shape": {
+    "ok": "boolean"
+   }
+  },
+  "/api/judge": {
+   "status": 200,
+   "shape": {
+    "ok": "boolean"
+   }
+  }
+ }
+}
