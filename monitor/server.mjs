@@ -280,6 +280,7 @@ const VIEW = new Set(['/phone', '/screen', '/hold.js', '/app/hold.js', '/api/sta
 const MUSIC = new Set([...VIEW, '/ears', '/api/ears', '/api/help']); // a musician also sees the in-ear mixes; nobody can move them from here
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 let bonjour = ''; try { bonjour = execFileSync('/usr/sbin/scutil', ['--get', 'LocalHostName'], { encoding: 'utf8', timeout: 3000 }).trim().toLowerCase(); } catch {}
+const cookieOf = (key) => `nb=${key}; Path=/; HttpOnly; SameSite=Strict; Max-Age=15552000`; // half a year from the last visit
 const lanUrls = () => [...(bonjour ? [`http://${bonjour}.local:${PORT}`] : []), ...lanAddresses().map((a) => `http://${a.address}:${PORT}`)];
 const handler = async (req, res) => {
   const url = new URL(req.url, 'http://localhost'); const json = (code, v) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(v)); };
@@ -293,7 +294,7 @@ const handler = async (req, res) => {
   else if (me?.role === 'music' && !MUSIC.has(url.pathname) && !OPEN.has(url.pathname)) { if (req.method === 'GET' && url.pathname === '/') { res.writeHead(302, { location: '/ears' }); return res.end(); } return json(403, { error: 'role' }); }
   if (req.method === 'GET') {
     if (url.pathname === '/api/ears') { const seen = known.all(now), d = devices(); return json(200, { old: rest.off ? 'off' : d.r24?.s === 'old' ? 'r24' : null, at: d.r24?.at || null, list: earsOf(seen) }); }
-    if (PAGES[url.pathname]) { const f = PAGES[url.pathname]; res.writeHead(200, { 'content-type': TYPES[path.extname(f)], 'cache-control': 'no-store', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'" }); return res.end(fs.readFileSync(path.join(HERE, f))); }
+    if (PAGES[url.pathname]) { const f = PAGES[url.pathname]; const own = f.endsWith('.html') && me?.id && access.key(req); if (own) res.setHeader('set-cookie', cookieOf(own)); /* a phone that is used is not asked for a code again */ res.writeHead(200, { 'content-type': TYPES[path.extname(f)], 'cache-control': 'no-store', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'" }); return res.end(fs.readFileSync(path.join(HERE, f))); }
     if (url.pathname === '/api/patch') return json(200, { key: patch.key, patch: JSON.parse(patch.text) });
     if (url.pathname === '/api/recordings') { if (studio && !studio.file) try { studio.look(); } catch {} const dirs = [...new Set([studio?.file && path.dirname(studio.file), RECORDINGS].filter(Boolean))]; return json(200, { places: dirs.map((d) => recordings(d)).filter((x) => x.total || x.folders.length).sort((a, b) => (b.takes[0]?.at || 0) - (a.takes[0]?.at || 0)), disk: disk(dirs[0]) }); } // names, sizes and times of what is recorded; nothing is opened for writing
     if (url.pathname === '/api/versions') return json(200, { rows: guide.versions(), firmware: { c32: now.c32?.firmware || null, r24: now.r24?.firmware || null } });
@@ -320,7 +321,7 @@ const handler = async (req, res) => {
     const from = req.headers.origin; if ((from && from.toLowerCase() !== `http://${host}`) || !/^application\/json/.test(req.headers['content-type'] || '')) return json(403, { error: 'origin' });
     let body = ''; for await (const c of req) { body += c; if (body.length > 10000) return json(413, { error: 'too big' }); }
     let b; try { b = JSON.parse(body); } catch { return json(400, { error: 'json' }); }
-    if (url.pathname === '/api/pair') { const r = access.pair(b.code, b.name); if (r.error) return json(403, { error: r.error }); memory.note('Достъп', `Допуснато е устройство „${r.device.name}“ (${ROLES[r.device.role]})`); push(); res.setHeader('set-cookie', `nb=${r.key}; Path=/; HttpOnly; SameSite=Strict; Max-Age=15552000`); return json(200, { role: r.device.role }); }
+    if (url.pathname === '/api/pair') { const r = access.pair(b.code, b.name); if (r.error) return json(403, { error: r.error }); memory.note('Достъп', `Допуснато е устройство „${r.device.name}“ (${ROLES[r.device.role]})`); push(); res.setHeader('set-cookie', cookieOf(r.key)); return json(200, { role: r.device.role }); }
     if (url.pathname === '/api/update') { if (me.role !== 'owner') return json(403, { error: 'role' }); return json(200, { ok: takeNew() }); } // only from this Mac
     if (url.pathname === '/api/watch') { if (me.role !== 'owner') return json(403, { error: 'role' }); if (!watching) return json(409, { error: 'В повторението няма какво да се спре.' }); return json((b.on ? watching.resume : watching.pause)('Мак') ? 200 : 409, { off: rest.off }); } // our own watching, never the consoles
     if (url.pathname.startsWith('/api/access/')) { if (me.role !== 'owner') return json(403, { error: 'role' }); // only from this Mac

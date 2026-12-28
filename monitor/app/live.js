@@ -21,9 +21,12 @@ const Live = { state: null, fresh: false, last: 0, subs: [], linkSubs: [], level
   v: null,
   // A new version of the pages: load again, but never while someone is writing.
   renew(v) { this.v ??= v; const a = document.activeElement; if (v && v !== this.v && !(a?.matches?.('input,textarea') && a.value) && !document.querySelector('dialog[open] textarea')) location.reload(); },
-  start() { const es = new EventSource('/api/events'); es.onerror = () => { if (es.readyState === 2) fetch('/api/state').then((r) => { if (r.status === 401) location.href = '/pair'; }).catch(() => {}); }; /* 401 = this device was removed from the list */ const beat = () => { this.last = Date.now(); this.setLink(true); };
-    es.onmessage = (e) => { beat(); this.state = JSON.parse(e.data); this.renew(this.state.v); this.subs.forEach((f) => f(this.state)); }; es.addEventListener('beat', beat); es.addEventListener('levels', (e) => { beat(); const d = this.levels = JSON.parse(e.data); this.levelSubs.forEach((f) => f(d)); }); es.addEventListener('tempo', (e) => { beat(); const d = JSON.parse(e.data); this.tempoSubs.forEach((f) => f(d)); });
-    setInterval(() => { if (Date.now() - this.last > 6000) this.setLink(false); if (es.readyState === 2 && Date.now() - this.last > 15000) location.reload(); }, 1000); },
+  // One stream from the Mac. A phone that slept, or left the network, comes back to a dead stream, so it is opened again without loading the page: what is on the screen and what was typed stay.
+  open() { this.tried = Date.now(); this.es?.close(); const es = this.es = new EventSource('/api/events'), beat = () => { this.last = Date.now(); this.wait = 6000; this.setLink(true); }, on = (k, f) => es.addEventListener(k, (e) => { beat(); if (f) f(JSON.parse(e.data)); });
+    es.onmessage = (e) => { beat(); this.state = JSON.parse(e.data); this.renew(this.state.v); this.subs.forEach((f) => f(this.state)); }; on('beat'); on('levels', (d) => { this.levels = d; this.levelSubs.forEach((f) => f(d)); }); on('tempo', (d) => this.tempoSubs.forEach((f) => f(d))); },
+  // 401 = this device was removed from the list, so it needs a new code.
+  watch() { const quiet = Date.now() - this.last; if (quiet > 6000) this.setLink(false); if (document.hidden || quiet < 6000 || Date.now() - this.tried < this.wait) return; this.wait = Math.min(30000, this.wait * 1.5); fetch('/api/state').then((r) => { if (r.status === 401) location.href = '/pair'; }).catch(() => {}); this.open(); },
+  start() { this.last = Date.now(); this.wait = 6000; this.open(); setInterval(() => this.watch(), 1000); const back = () => { if (document.hidden) return; this.wait = 1000; this.watch(); }; document.addEventListener('visibilitychange', back); addEventListener('online', back); addEventListener('pageshow', back); },
   setLink(ok) { if (ok === this.fresh) return; this.fresh = ok; document.querySelectorAll('.lost').forEach((x) => { x.hidden = ok; }); this.linkSubs.forEach((f) => f(ok)); } };
 
 // Buttons that need the Mac are locked while there is no link to it. The page itself stays, with what was last seen.

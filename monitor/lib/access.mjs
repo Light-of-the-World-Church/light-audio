@@ -12,9 +12,10 @@ export const sameNet = (ip, lan) => /^\d+(\.\d+){3}$/.test(ip) && ((num(ip) & nu
 export class Access {
   constructor(file, now = Date.now) { this.file = file; this.now = now; this.code = null; this.wrong = 0; this.until = 0; try { this.devices = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { this.devices = []; } }
   #save() { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.devices, null, 1), { mode: 0o600 }); }
+  key(req) { return /(?:^|;\s*)nb=([A-Za-z0-9_-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1] || null; }
   who(req) {
     if (isLoopback(req.socket.remoteAddress)) return { role: 'owner', name: 'този Мак' };
-    const t = /(?:^|;\s*)nb=([A-Za-z0-9_-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1]; const d = t && this.devices.find((x) => x.key === hash(t)); if (!d) return null;
+    const t = this.key(req); const d = t && this.devices.find((x) => x.key === hash(t)); if (!d) return null;
     if (this.now() - (d.seen || 0) > 3600000) { d.seen = this.now(); this.#save(); } return { role: d.role, name: d.name, id: d.id };
   }
   newCode(role) { if (!ROLES[role]) return null; this.code = { code: String(crypto.randomInt(0, 1e6)).padStart(6, '0'), role, until: this.now() + 600000 }; this.wrong = 0; return { ...this.code }; }
