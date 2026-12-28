@@ -72,3 +72,4 @@ li.whole { display:block !important; } #dayline .tick { stroke:var(--muted); str
  /* on a phone: first the channels in trouble, then the groups, then the rest */
  #lvnow { display:flex; flex-direction:column; } #lvrows { display:contents; } .lvr { order:3; } .lvr.warn { order:0; } #lvgroups { order:1; margin:6px 0 10px; padding:10px 0; border-bottom:1px solid var(--line); } }
 @media (pointer:coarse) { #side .link,.check .link,.steps3 .link,#card .link { min-height:44px; } }
+@media (min-width:761px) { #pear { width:7.4em; } }
