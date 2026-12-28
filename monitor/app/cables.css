@@ -81,3 +81,4 @@ main.wide { padding-top:14px; } .pb-key { display:block; } .pb-key + .pb-key { m
 
 /* a road that carries nothing at this moment: broken line, and the state colour, because it is a state and not a sound */
 .pb-cable.dead { --k:var(--crit); } .pb-cable.dead .core { stroke-dasharray:3 9; stroke-width:2.4; } .pb-cable.dead.on .core { stroke-dasharray:6 12; stroke-width:5; } .pb-body.lively .pb-cable.dead.still:not(.on) { opacity:1; } .pl-line.dead .core { stroke:var(--crit); stroke-dasharray:4 8; } .pl-line.dead .tip { fill:var(--crit); } .wires .w.dead { stroke:var(--crit); stroke-dasharray:4 7; }
+.tr-via.cut { --k:var(--crit); } .tr-via.cut i { background:repeating-linear-gradient(90deg,var(--k) 0 5px,transparent 5px 10px) no-repeat 0 50%/calc(100% - 7px) 2.5px; }
