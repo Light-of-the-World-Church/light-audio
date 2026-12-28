@@ -192,7 +192,7 @@ test('live values: a setting that comes as 4 bytes is read as a number', () => {
 });
 
 import vm from 'node:vm'; import { patchOf } from './lib/patch.mjs';
-const UI = vm.runInNewContext(fs.readFileSync(path.join(HERE, 'ui/patch.js'), 'utf8') + '\n({ pathOf, Patch, paint, tracks, parked, waits, share, plainName })', { esc: (s) => String(s ?? ''), mark: () => '', ResizeObserver: class { observe() {} }, document: { addEventListener() {} } });
+const UI = vm.runInNewContext(fs.readFileSync(path.join(HERE, 'app/patch.js'), 'utf8') + '\n({ pathOf, Patch, paint, tracks, parked, waits, share, plainName })', { esc: (s) => String(s ?? ''), mark: () => '', ResizeObserver: class { observe() {} }, document: { addEventListener() {} } });
 test('patch bay: every column counts from 1, and every cable agrees with the traced path', () => {
   const f = frame(3), P = patchOf(f), ids = new Set(P.cols.flatMap((c) => c.groups.flatMap((g) => g.rows.map((r) => r.id)))); const col = (i) => P.cols.find((c) => c.id === i).groups;
   assert.deepEqual(P.cols.map((c) => c.id), ['in', 'r24', 'avb', 'sr', 'usb', 'c32']); assert.deepEqual([col('in')[0].rows.length, col('in')[1].rows.length, col('r24')[0].rows.length, col('avb')[0].rows.length, col('usb')[0].rows.length, col('c32')[0].rows.length], [24, 32, 32, 64, 64, 32]);
@@ -313,7 +313,7 @@ test('sermon: many muted groups are one quiet line, one muted group is a warning
   for (const g of names) g.mute = true; const L = assess(f).alerts; assert.equal(L.find((a) => a.id === 'sermon')?.level, 'info'); assert.ok(!L.some((a) => a.id.startsWith('group-')));
 });
 test('graph: before and after, pauses left out, missing seconds are not silence', () => {
-  const G = vm.runInNewContext(fs.readFileSync(path.join(HERE, 'ui/graph.js'), 'utf8') + '\n({ compare, median })', {}); const rows = []; for (let i = 0; i < 60; i++) rows.push([i * 1000, i % 7 === 0 ? 'няма данни' : i % 5 === 0 ? null : i < 30 ? -20 : -26]);
+  const G = vm.runInNewContext(fs.readFileSync(path.join(HERE, 'app/graph.js'), 'utf8') + '\n({ compare, median })', {}); const rows = []; for (let i = 0; i < 60; i++) rows.push([i * 1000, i % 7 === 0 ? 'няма данни' : i % 5 === 0 ? null : i < 30 ? -20 : -26]);
   assert.deepEqual({ ...G.compare(rows, 1, 30000) }, { before: -20, after: -26 }); assert.deepEqual({ ...G.compare(rows, 1, 0) }, { before: null, after: -26 });
 });
 
@@ -326,7 +326,7 @@ test('diary: a sermon is one line, mixing is one line, one move keeps its own', 
   assert.equal(go([{ kind: 'source', strip: 'line/ch19', path: 'line/ch19/inputsrc', from: 2 / 3, to: 1 / 3 }])[0], '32-ката, Bobo Clean: вход USB → мрежа'); assert.match(go([m('aux/ch3', true), { kind: 'scene', strip: 'presets/loaded_scene_title', to: 'Service' }])[0], /сцена.*Service/); assert.deepEqual(go([]), []); N['line/ch17'] = N['line/ch18'] = 'iMac'; assert.deepEqual(go([f('line/ch17', 31, 25), f('line/ch18', 31, 25)]), ['32-ката, iMac: фейдър 31 → 25'], 'a stereo pair is one line'); assert.deepEqual(go([{ kind: 'clock', strip: 'stageboxsetup/avb_clockstatus', path: 'stageboxsetup/avb_clockstatus', from: 1, to: 0.5 }]), ['32-ката: AVB часовник 1 → 0.5']);
 });
 test('cables: every cable knows which measured channel tells that it carries sound', () => {
-  const F = vm.runInNewContext(fs.readFileSync(path.join(HERE, 'ui/patch.js'), 'utf8') + '\n({ feeds })', { ResizeObserver: class { observe() {} }, document: { addEventListener() {} } }).feeds, P = patchOf(frame(3)), L = P.links.filter((l) => !l.backup), by = F(L);
+  const F = vm.runInNewContext(fs.readFileSync(path.join(HERE, 'app/patch.js'), 'utf8') + '\n({ feeds })', { ResizeObserver: class { observe() {} }, document: { addEventListener() {} } }).feeds, P = patchOf(frame(3)), L = P.links.filter((l) => !l.backup), by = F(L);
   for (const [i, l] of L.entries()) { if (/^r24-/.test(l.a)) assert.ok(by[i].includes(l.a), l.a); if (/^c32-/.test(l.b)) assert.ok(by[i].includes(l.b), l.b); if (/^sr-/.test(l.b)) assert.ok(by[i].every((x) => x.startsWith('r24-')), 'before the rack: the 24R'); if (/^sr-/.test(l.a)) assert.ok(by[i].every((x) => x.startsWith('c32-')), 'after the rack: the 32'); }
 });
 
@@ -532,7 +532,7 @@ test('reminder: only who is heard in the Main counts, one microphone counts once
 test('in-ear mixes: only the IEM mixes, with what goes into each; an empty copy on the other console is left out', async () => {
   const { earsOf } = await import('./lib/ears.mjs'); const r24 = { aux: [{ n: 1, name: 'Jordi IEM', fader: 75 }, { n: 2, name: 'Live', fader: 70 }, { n: 3, name: 'VOX IEM', group: true }], channels: [{ n: 1, name: 'Kick', sends: { 1: 0.4, 2: 0.9 } }, { n: 2, name: '', mute: true, sends: { 1: 0.7 } }] }, c32 = { aux: [{ n: 13, name: 'Jordi IEM', fader: 70 }, { n: 14, name: 'Нов IEM', fader: 0 }], channels: [{ n: 1, sends: {} }] };
   const L = earsOf({ r24, c32 }); assert.deepEqual(L.map((e) => e.id), ['r24-1', 'c32-14']); assert.deepEqual(L[0].rows, [{ n: 1, name: 'Kick', v: 0.4 }, { n: 2, name: 'Канал 2', v: 0.7, mute: true }]); assert.equal(L[0].who, 'Jordi'); assert.deepEqual(earsOf({}), []);
-  const page = fs.readFileSync(new URL('./ui/ears.html', import.meta.url), 'utf8'); assert.doesNotMatch(page, /post\(|method:/, 'the page can only read');
+  const page = fs.readFileSync(new URL('./app/ears.html', import.meta.url), 'utf8'); assert.doesNotMatch(page, /post\(|method:/, 'the page can only read');
 });
 import net from 'node:net'; import { DawLink, Reader, packet, letters, guard as dawGuard, flat as dawFlat, summary as dawSummary, checks as dawChecks, roomOf } from './lib/daw.mjs';
 const L4 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; }, vals = (o) => ({ values: o });

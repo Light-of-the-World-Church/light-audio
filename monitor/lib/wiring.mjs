@@ -43,7 +43,8 @@ export function wiringOf({ c32, r24, sr }) {
   if (c32) { for (const c of c32.channels) { m[`32-ката канал ${c.n}`] = `${SOURCE_NAME[c.src]} ${c[c.src] || 'празно'}`; m[`32-ката канал ${c.n} резерв`] = `AVB ${c.avb || 'празно'}`; } for (let i = 1; i <= 32; i++) { const v = c32.avbSend[i]; m[`32-ката → AVB ${i}`] = v >= 1 && v <= 32 ? `канал ${label(c32.channels[v - 1])}` : v ? `микс ${v}` : 'празно'; } }
   return m;
 }
-export function diffWiring(a, b) { return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).map((k) => ({ what: k, from: a[k] ?? 'няма', to: b[k] ?? 'няма' })); }
+export function diffWiring(a, b) { return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).map((k) => ({ what: k, from: bare(a[k]), to: bare(b[k]) })); }
+const bare = (v) => String(v ?? 'няма').replace(/^undefined /, ''); // a channel without a source in an old record
 
 export class WiringLog {
   constructor(dir) {

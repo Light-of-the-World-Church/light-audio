@@ -2,7 +2,7 @@
 // The device then keeps a random key; here only its hash is stored, outside Dropbox. Plain http: good enough for looking, NOT for control.
 import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const hash = (t) => crypto.createHash('sha256').update(t).digest('hex');
-export const ROLES = { view: 'доброволец', music: 'музикант', team: 'екип' };
+export const ROLES = { view: 'доброволец', music: 'музикант', team: 'техник' };
 const plainIp = (a) => String(a || '').replace(/^::ffff:/, '');
 export const isLoopback = (a) => ['127.0.0.1', '::1'].includes(plainIp(a));
 // The church network: a private address on a real network port. The AVB network (169.254.x.x) and VPN tunnels are left out on purpose.

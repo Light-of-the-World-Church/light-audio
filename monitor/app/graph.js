@@ -9,7 +9,7 @@ const Graph = {
   async load() {
     if (!this.shown() || this.busy || this.over) return; const T = this.trace().filter((t) => t.name); if (!T.length) return; this.ch ??= 'main'; const opts = `<option value="main">Main</option>${T.map((t) => `<option value="${t.n}">${t.n} ${esc(t.name)}</option>`).join('')}`; if (this.opts !== opts) { this.opts = opts; this.pick.innerHTML = opts; } this.pick.value = this.ch;
     for (const b of this.span.children) b.setAttribute('aria-pressed', +b.dataset.m === this.mins); const L = this.lines(), to = Date.now(), from = to - this.mins * 60000; this.busy = true;
-    try { const r = await fetch(`/api/history?from=${from}&to=${to}&ch=${L.map((l) => l[0]).join(',')}`); if (r.ok) { this.data = { ...(await r.json()), L, from, to }; this.draw(); } else this.box.innerHTML = '<p class="muted">Записаните нива се виждат само с достъп „екип“.</p>'; } catch {} this.busy = false;
+    try { const r = await fetch(`/api/history?from=${from}&to=${to}&ch=${L.map((l) => l[0]).join(',')}`); if (r.ok) { this.data = { ...(await r.json()), L, from, to }; this.draw(); } else this.box.innerHTML = '<p class="muted">Записаните нива се виждат само с режим Техник.</p>'; } catch {} this.busy = false;
   },
   draw() {
     const { rows, L, from, to, step } = this.data, W = 1100, H = 260, l = 44, r = 10, t = 10, b = 26, X = (x) => l + (x - from) / (to - from) * (W - l - r), Y = (v) => t + Math.min(1, Math.max(0, v / this.LOW)) * (H - t - b), clock = (x, s) => new Date(x).toLocaleTimeString('bg', { hour: '2-digit', minute: '2-digit', ...(s && { second: '2-digit' }) });
