@@ -19,7 +19,7 @@ const sendsOf = (con, map) => Object.fromEntries(Object.entries(map || {}).filte
 
 export function patchOf({ c32, r24, sr, song }) {
   if (!c32 && !r24) return null;
-  const links = [], side = { usbIn: [], avbOut: [], ...(c32 && { sends: { avb: sendsOf(c32, c32.avbSend), usb: sendsOf(c32, c32.usbSend) } }) }, names = {}, more = {}, max = { ...SIZE }; const id = (c, n) => { max[c] = Math.max(max[c], n); return `${c}-${n}`; };
+  const links = [], side = { usbIn: [], avbOut: [], ...(c32 && { sends: { avb: sendsOf(c32, c32.avbSend), usb: sendsOf(c32, c32.usbSend) } }), ...(r24 && { send24: Object.fromEntries(r24.channels.map((c) => [c.n, c.send === 'analog' ? 'analog' : 'digital'])) }) }, names = {}, more = {}, max = { ...SIZE }; const id = (c, n) => { max[c] = Math.max(max[c], n); return `${c}-${n}`; };
   const cable = (a, b, kind, x = {}) => links.push({ a, b, kind, ...x }); const name = (key, text) => { if (text && !names[key]) names[key] = text; }; const add = (key, x) => { more[key] = { ...more[key], ...x }; };
   // lay = the number that is set in each layer, also in the three that are not played now. The 24R has only a stereo SD player: there every channel above 2 says "2", which is nobody's choice.
   const layers = (con) => { const few = con.channels.every((c) => (c.sd || 0) <= 2); return (c) => ({ src: c.src, lay: LAYERS.map((k) => (k === 'sd' && few && c.n > 2 && c.src !== 'sd' ? 0 : c[k] || 0)) }); };

@@ -78,3 +78,6 @@ main.wide { padding-top:14px; } .pb-key { display:block; } .pb-key + .pb-key { m
 @media (min-width:701px) and (max-width:1240px) { .pb-bar { gap:6px 8px; } .pb-bar > .row { gap:4px; } .pb-bar :is(button,input) { padding:0 8px; font-size:.86rem; } #pfind { width:9em; } }
 .pb-row.narrow .pb-box { gap:3px; padding-right:1px; } .pb-row.narrow:not(.end) .pb-box { padding-left:1px; } .pb-row.narrow .pb-box > span { font-size:.8rem; letter-spacing:-.025em; text-overflow:clip; } .pb-row.narrow .pb-box > b { min-width:1.2em; font-size:.88rem; } .pb-row.narrow .pb-box > .pb-end { border-width:6px 0 6px 8px; } .pb-row.narrow em { padding:2px; }
 @media (max-width:1240px) { main.wide { padding-left:12px; padding-right:12px; } .pb-key { font-size:.86rem; letter-spacing:-.01em; } .pb-say { height:8rem; } #pbhead[data-m=all] .pb-say { height:9.4rem; } }
+
+/* a road that carries nothing at this moment: broken line, and the state colour, because it is a state and not a sound */
+.pb-cable.dead { --k:var(--crit); } .pb-cable.dead .core { stroke-dasharray:3 9; stroke-width:2.4; } .pb-cable.dead.on .core { stroke-dasharray:6 12; stroke-width:5; } .pb-body.lively .pb-cable.dead.still:not(.on) { opacity:1; } .pl-line.dead .core { stroke:var(--crit); stroke-dasharray:4 8; } .pl-line.dead .tip { fill:var(--crit); } .wires .w.dead { stroke:var(--crit); stroke-dasharray:4 7; }

@@ -2,6 +2,7 @@
 // Every different patch is kept with date and time, can be marked as "worked", and any two can be compared.
 // ONE list (wiresOf) serves the question "was it us?" (known.mjs), the history and "Беше". wiringOf is the shorter list from before 28.12.2026: the old files hold only it.
 // The draft lives in whatif.mjs; applyDraft below is the old small one, kept while the old look can still be opened.
+import { saveJson } from './disk.mjs';
 import fs from 'node:fs';
 import path from 'node:path'; import zlib from 'node:zlib';
 import { traceChannels, SOURCE_NAME } from './sound.mjs';
@@ -54,20 +55,22 @@ export class WiringLog {
   // Keep a patch only when it differs from the last one and has stayed the same for `settle` ms (a scene recall passes through many states).
   // seen = the whole state, so that the picture of that day can be drawn again („Беше“). It goes beside the list, packed.
   record(map, t, { settle = 0, seen = null } = {}) {
-    const last = this.items.at(-1), full = seen && allWires(seen), key = JSON.stringify([map, full]);
-    if (last && JSON.stringify(last.map) === JSON.stringify(map) && (!full || JSON.stringify(last.full) === JSON.stringify(full))) { this.candidate = null; return null; }
+    const last = this.items.at(-1), full = seen && allWires(seen), blind = full && last?.full && Object.keys({ ...full, ...last.full }).filter((k) => !full[k] !== !last.full[k]), known = () => !full || !last.full || Object.keys(full).every((k) => !last.full[k] || JSON.stringify(last.full[k]) === JSON.stringify(full[k])), key = JSON.stringify([map, full]);
+    if (last && JSON.stringify(last.map) === JSON.stringify(map) && known()) { if (full && (!last.full || blind.some((k) => full[k]))) this.fill(last, { ...last.full, ...full }, seen); this.candidate = null; return null; } // the same arrangement: what was not seen then is added to it, a new line is not made
     if (this.candidate?.key !== key) this.candidate = { key, since: +t };
     if (+t - this.candidate.since < settle) return null;
     const pad = (n) => String(n).padStart(2, '0');
     const id = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} ${pad(t.getHours())}-${pad(t.getMinutes())}-${pad(t.getSeconds())}`;
     if (this.items.some((x) => x.id === id)) return null;
     const changes = !last ? 0 : full && last.full ? differAll(last.full, full, seen).length : diffWiring(last.map, map).length;
-    const item = { id, at: t.toISOString(), changes, good: false, note: '', map, ...(full && { full, places: Object.fromEntries(Object.keys(full).map((k) => [k, placeOf(k, seen[k])])) }) };
+    const item = { id, at: t.toISOString(), changes, good: false, note: '', ...(!last && { first: true }), map, ...(full && { full, places: Object.fromEntries(Object.keys(full).map((k) => [k, placeOf(k, seen[k])])) }) };
     if (full) try { fs.writeFileSync(path.join(this.dir, `${id}.seen.gz`), zlib.gzipSync(JSON.stringify(seen))); } catch {}
     this.items.push(item); this.#save(item); this.candidate = null; return item;
   }
+  // The song came to be known later, or the record is from before the whole state was kept.
+  fill(item, full, seen) { item.full = full; item.places = Object.fromEntries(Object.keys(full).filter((k) => seen[k]).map((k) => [k, placeOf(k, seen[k])])); try { const f = path.join(this.dir, `${item.id}.seen.gz`), was = this.seen(item.id); fs.writeFileSync(f, zlib.gzipSync(JSON.stringify({ ...was, ...seen }))); } catch {} this.#save(item); }
   seen(id) { if (!this.get(id)) return null; try { return JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(this.dir, `${id}.seen.gz`))).toString('utf8')); } catch { return null; } }
-  #save(item) { fs.writeFileSync(path.join(this.dir, `${item.id}.json`), JSON.stringify(item, null, 1)); }
+  #save(item) { return saveJson(path.join(this.dir, `${item.id}.json`), item); }
   get(id) { return this.items.find((x) => x.id === id) || null; }
   mark(id, good, note) { const x = this.get(id); if (!x) return false; x.good = good; if (typeof note === 'string') x.note = note.slice(0, 500); this.#save(x); return true; }
   list() { return this.items.slice(-60).reverse().map(({ map, full, ...x }) => ({ ...x, whole: !!full })); }

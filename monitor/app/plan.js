@@ -13,6 +13,7 @@ const Plan = {
     box.innerHTML = `<div class="pl-body"><svg aria-hidden="true"></svg>${cols.map((list, c) => `<div class="pl-col"><h3>${HEAD[c]}</h3>${list.map((b) => { const off = b.off || this.state?.(b.id) || ''; return `<section class="pl-box ${off ? 'old' : ''}"><h4>${esc(b.title)}${off ? ` <small>${esc(off)}</small>` : ''}</h4>${b.sub ? `<p class="pl-sub">${esc(b.sub)}</p>` : ''}${c ? part(b, 'in') + part(b, 'out') : part(b, 'out') + part(b, 'in')}</section>`; }).join('') || '<p class="muted small">още не е прочетено</p>'}</div>`).join('')}</div>`;
     this.wire(); this.light();
   },
+  dead(l) { const B = Patch.data?.broken; return !!B && ((B.usb && l.kind === 'usb') || (B.avb && l.kind === 'avb' && /^mavb\.in|^agg|^sr\.in|^song\.in/.test(l.b))); },
   wire() {
     const P = this.data, body = this.box.firstElementChild, svg = body.querySelector('svg'), O = body.getBoundingClientRect(), at = {}; for (const el of body.querySelectorAll('[data-row]')) { const r = el.getBoundingClientRect(); at[el.dataset.row] = { l: r.left - O.left, r: r.right - O.left, y: r.top - O.top + r.height / 2, el }; }
     const colOf = Object.fromEntries(P.boxes.flatMap((b) => b.rows.map((r) => [r.id, b.col]))), tip = (x, y, d) => `<path class="tip" d="M${x} ${y}l${-9 * d} -5.5v11z"/>`; let left = 0;
@@ -22,7 +23,7 @@ const Plan = {
       else if (ca === cb) { const w = 34 + 13 * left++; d = `M${a.l} ${a.y}C${a.l - w} ${a.y} ${b.l - w} ${b.y} ${b.l - 8} ${b.y}`; t = tip(b.l - 1, b.y, 1); }
       else if (cb > ca) { const m = (a.r + b.l) / 2; d = `M${a.r} ${a.y}C${m} ${a.y} ${m} ${b.y} ${b.l - 8} ${b.y}`; t = tip(b.l - 1, b.y, 1); }
       else { const m = (a.l + b.r) / 2; d = `M${a.l} ${a.y}C${m} ${a.y} ${m} ${b.y} ${b.r + 8} ${b.y}`; t = tip(b.r + 1, b.y, -1); }
-      return `<g class="pl-line ${l.kind} ${l.n === 0 ? 'idle' : ''}" data-i="${i}"><path class="halo" d="${d}"/><path class="core" d="${d}"/>${t}</g>`; }).join('');
+      return `<g class="pl-line ${l.kind} ${l.n === 0 ? 'idle' : ''} ${this.dead(l) ? 'dead' : ''}" data-i="${i}"><path class="halo" d="${d}"/><path class="core" d="${d}"/>${t}</g>`; }).join('');
   },
   // Everything before and after one lane, step by step. What nobody uses is lit only when it was chosen itself. A console ends the way: what it does with the sound inside is shown in "Кабели".
   way(id) { const L = this.data.lines, free = L.every((l) => (l.a !== id && l.b !== id) || l.n === 0), on = new Set(), steps = new Map([[id, 0]]); for (const [from, to, d] of [['a', 'b', 1], ['b', 'a', -1]]) { let now = [id]; for (let k = 1; now.length && k < 12; k++) { const next = []; L.forEach((l, i) => { if (!now.includes(l[from]) || (l.n === 0 && !free)) return; on.add(i); if (!steps.has(l[to])) { steps.set(l[to], d * k); next.push(l[to]); } }); now = next; } } return { on, steps }; },

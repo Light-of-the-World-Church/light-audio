@@ -27,8 +27,8 @@
   <div class="panes">
    <section data-view="check"><p class="needs small" hidden><span>Проверката гледа какво е в момента, затова трябва наблюдението да е пуснато.</span></p><div id="pre" aria-live="polite"></div></section>
    <section data-view="eyes"><h2>Провери с очи</h2><p class="muted small lede">Тези неща не ги виждам. Отметките важат за днес и само на този екран.</p><ul class="check" id="eyes"></ul></section>
-   <section data-view="rec"><section id="recnow" hidden></section><div id="rcdaw" hidden></div><p id="rcremind" class="row lede" hidden></p><div id="rcsong" class="lede"></div>
-    <h2>Какво влиза в пистите</h2><p class="muted small">По последно записаната песен и връзките на пултовете.</p><p class="verdict" id="rcsay"></p><ul class="check" id="rclist"></ul><div id="rctracks"></div><div id="rcrows"></div><section id="rcways"></section><h2 class="mt">Правила за запис</h2><div id="rcrules"></div></section>
+   <section data-view="rec"><p class="verdict" id="rcsay"></p><div id="rcnote" class="small"></div><section id="recnow" hidden></section><div id="rcdaw" hidden></div><p id="rcremind" class="row lede" hidden></p><div id="rcsong" class="lede"></div>
+    <h2>Какво влиза в пистите</h2><p class="muted small">По последно записаната песен и връзките на пултовете.</p><ul class="check" id="rclist"></ul><div id="rctracks"></div><div id="rcrows"></div><section id="rcways"></section><h2 class="mt">Правила за запис</h2><div id="rcrules"></div></section>
    <section data-view="changes"><h2>Откакто всичко работеше</h2><p class="muted small lede">Сравнява с последното „Сега всичко работи“.</p><button id="since">Покажи разликите</button><div id="sinceout" aria-live="polite"></div><h2 class="mt">Връзки, различни от обичайните</h2><div id="chgsum"></div></section>
    <section data-view="good"><h2>Звукът е наред?</h2><p class="muted lede">Запомни го. Ако после нещо спре, ще покажа какво се е променило оттогава.</p><div id="goodask"></div><p class="muted small" id="goodinfo"></p><div id="goodout" aria-live="polite"></div></section>
   </div></div>
@@ -54,7 +54,7 @@
  <div class="split"><nav class="steps" id="afters" aria-label="След служба"></nav>
   <div class="panes">
    <section data-view="issues"><h2>Какво иска внимание сега</h2><div id="alerts" data-live></div><div id="past"></div></section>
-   <section data-view="takes"><h2>Записано досега</h2><p class="muted small lede" id="rcdisk"></p><div id="rctakes"></div></section>
+   <section data-view="takes"><h2>Записано досега</h2><p class="muted small lede" id="rcdisk"></p><div class="row lede" id="takeday"></div><div id="rctakes"></div></section>
    <section data-view="diary"><h2>Дневник</h2><div class="row lede" id="dfilter"></div><p class="muted small">Пълният дневник се пази по дни. Claude го чете оттам.</p><ol class="log" id="diary"></ol></section>
    <section data-view="ask"><h2>Въпроси</h2><div id="questions"></div><form class="q" id="newq"><p><label for="nq">Запиши въпрос към Claude</label></p><div class="row nowrap"><input type="text" id="nq" maxlength="500" required><button>Запиши</button></div></form><p class="muted small" id="learn"></p></section>
   </div></div>
@@ -66,10 +66,11 @@
   <section data-view="wires"><h2 class="sr">Връзки</h2>
    <div class="pb-bar"><span class="row pb-modes" id="when"><button data-w="was" title="Как беше свързано в друг ден">Беше</button><button data-w="now">Сега</button><button data-w="draft" title="Какво би станало, ако смениш нещо. Само сметка.">Чернова</button></span>
     <div class="row" id="ptools" hidden><span class="row pb-modes" id="pmode" hidden><button data-m="service">Служба</button><button data-m="studio">Studio One</button><button data-m="all">Заедно</button></span><input type="search" id="pfind" placeholder="Намери: вокал, 7" aria-label="Намери канал по име или номер" title="Светва пътя на всеки канал с това име или номер"><select id="pear" aria-label="Миксът в ушите на един изпълнител" title="Кой какво чува: светват каналите, които влизат в неговия IEM" hidden></select>
+     <button id="pcard" hidden title="Нивата, пътят, IEM и записът на избрания канал">Всичко за канала</button>
      <button id="many" aria-pressed="false" title="Всяко натискане добавя канал към избраните">Няколко</button>
      <details class="drop" id="look"><summary>Изглед</summary><div><button id="pcol" title="Без цветове всичко е спокойно, а избраният път пак светва в своя цвят">Цветове</button><button id="onlyused" aria-pressed="false" title="Празните номера изчезват, заетите остават на същото ниво">Само заетите</button><button id="spare" aria-pressed="false" title="Показва и резервния път направо по мрежата, без Мака">Резерв по AVB</button><button id="stops" aria-pressed="false" title="Показва и всичко, което е настроено на пултовете, но сега не свири">Спрени</button></div></details></div>
     <span class="row pb-modes" id="views" hidden><button data-v="plan" title="Уредите и как са настроени един към друг">Схема</button><button data-v="cables">Кабели</button><button data-v="rows">Канал по канал</button></span></div>
-   <div id="devs2" role="status"></div><div id="chg"></div>
+   <p id="wassay" class="panel" hidden><b>Това е сегашната картина, не онази от избрания ден.</b> От него е запазен само списък на връзките. Разликите са в списъка.</p><div id="devs2" role="status"></div><div id="chg"></div>
    <div class="board"><div class="boardmain">
      <div id="cables" hidden><div id="s1" class="panel" hidden></div><div class="pb-head" id="pbhead"></div><div class="pb-wrap"><div class="pb-scroll" id="pb" tabindex="0" role="group" aria-label="Връзки, плъзгат се настрани"></div></div></div>
      <div id="plan" hidden><div id="plsay" class="pl-say" aria-live="polite"></div><div class="pb-wrap"><div class="pb-scroll" id="pl" tabindex="0" role="group" aria-label="Схема на уредите, плъзга се настрани"></div></div></div>
@@ -86,6 +87,7 @@
 
 <dialog id="card" class="sheet" aria-labelledby="cardname"></dialog>
 <dialog id="more" class="sheet" aria-label="Подробно за проблема"></dialog>
+<dialog id="note" class="sheet" aria-labelledby="notename"></dialog>
 <dialog id="palette" aria-label="Търсене"><input type="search" id="pq" placeholder="Канал, човек, страница или какво става" autocomplete="off" aria-controls="phits"><div id="phits" role="listbox"></div><p class="muted small">Стрелки и Enter. Имената се намират и на кирилица, и на латиница.</p></dialog>
 <dialog id="screen" class="sheet" aria-labelledby="settitle"><div class="sheethead"><h2 id="settitle">Настройки</h2><button class="quiet" data-close>Затвори</button></div>
  <h3>Режим</h3><p class="muted small">Режимът е какво се вижда. Тук си Техник и виждаш всичко. Може да погледнеш и какво вижда другият.</p><div class="row pb-modes" id="modes"><button aria-pressed="true">Техник</button><button data-as="/phone">Доброволец</button><button data-as="/ears">Музикант</button></div><p class="small lede"><a href="/screen?as=1">Екранът в залата</a></p>
@@ -97,4 +99,4 @@
 <dialog id="verbox" aria-labelledby="vertitle"><h2 id="vertitle">Нова версия</h2><p id="vernote"></p><p class="muted" id="verhow"></p><p id="verbad" role="status"></p><div class="row"><button id="vergo" class="primary">Зареди сега</button><button class="quiet" id="verno">По-късно</button></div></dialog>
 <dialog id="stopbox" aria-labelledby="stoptitle"><h2 id="stoptitle">Да спра ли наблюдението?</h2><p>Звукът и пултовете не се променят. Всичко остава на екрана такова, каквото е сега.</p><p class="muted">Докато е спряно, дневникът и нивата не се записват и няма да те предупреждавам за проблеми.</p><div class="row"><button id="stopyes" class="primary">Спри</button><button class="quiet" id="stopno">Не сега</button></div></dialog>
 <script src="/app/live.js"></script><script src="/app/manual.js"></script><script src="/app/patch.js"></script><script src="/app/plan.js"></script><script src="/app/graph.js"></script><script src="/app/qr.js"></script>
-<script src="/app/app.js"></script><script src="/app/before.js"></script><script src="/app/onair.js"></script><script src="/app/after.js"></script><script src="/app/system.js"></script><script src="/app/draft.js"></script><script src="/app/card.js"></script><script>Live.start();</script></body></html>
+<script src="/app/app.js"></script><script src="/app/before.js"></script><script src="/app/onair.js"></script><script src="/app/after.js"></script><script src="/app/note.js"></script><script src="/app/system.js"></script><script src="/app/draft.js"></script><script src="/app/card.js"></script><script>Live.start();</script></body></html>

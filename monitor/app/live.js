@@ -14,6 +14,8 @@ const time = (t) => new Date(t).toLocaleTimeString('bg-BG', { hour: '2-digit', m
 const bgDay = (t, o = { day: 'numeric', month: 'long' }) => new Date(t).toLocaleDateString('bg', o);
 const since = (t) => (new Date(t).toDateString() === new Date().toDateString() ? `от ${time(t)}` : `от ${new Date(t).toLocaleDateString('bg', { day: 'numeric', month: 'long' })}, ${time(t)}`);
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+// Where a channel stops now. A level that is really read on the 32 is stronger than a cable that is said to be broken.
+const stopNow = (stops, a) => (stops || []).find((x) => !(x.link && a && !a.silent)) || null;
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
 
 // The link counts as good only while the server keeps answering. After 6 s of silence the screen says so and locks its buttons.
@@ -32,7 +34,7 @@ const Live = { state: null, fresh: false, last: 0, subs: [], linkSubs: [], level
 // Buttons that need the Mac are locked while there is no link to it. The page itself stays, with what was last seen.
 Live.linkSubs.push((ok) => document.documentElement.classList.toggle('nolink', !ok));
 // „Виж като“: a technician looks at the page of another mode. A strip says so and leads back.
-if (new URLSearchParams(location.search).has('as')) addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'banner as'; b.innerHTML = '<span>Гледаш като друг режим.</span><a class="btn" href="/">Върни се</a>'; document.body.prepend(b); });
+if (new URLSearchParams(location.search).has('as')) addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'banner as'; b.innerHTML = `<span>Гледаш като ${{ view: 'Доброволец', music: 'Музикант', team: 'Техник' }[new URLSearchParams(location.search).get('as')] || 'друг режим'}.</span><a class="btn" href="/">Върни се</a>`; document.body.prepend(b); });
 
 const prefs = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 function applyPrefs() { const t = prefs.get('theme'); if (t) document.documentElement.dataset.theme = t; document.documentElement.dataset.touch = prefs.get('touch') || 'off'; }

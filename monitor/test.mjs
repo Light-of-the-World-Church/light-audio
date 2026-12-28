@@ -109,7 +109,7 @@ test('way out: Main of the 24R must take exactly the two AVB channels of the 32'
 });
 test('check before a service: says "ready" only for what it sees', () => {
   const f = lastFrame(), S = assess(f); const r = preflight(S, { mac: { ...f.mac, disk: { freeGB: 900 } } }); assert.notEqual(r.verdict, 'bad'); assert.ok(!r.items.some((i) => i.title === 'VENU360'));
-  const gone = preflight(assess({ ...f, r24: null }), { mac: f.mac }); assert.ok(['bad', 'unknown'].includes(gone.verdict)); assert.equal(gone.items.find((i) => i.title === 'Всеки отворен канал има път').state, 'unknown');
+  const gone = preflight(assess({ ...f, r24: null }), { mac: f.mac }); assert.ok(['bad', 'unknown'].includes(gone.verdict)); assert.equal(gone.items.find((i) => i.title === 'Отворените канали стигат до залата').state, 'unknown');
   assert.equal(preflight(S, { mac: { disk: { freeGB: 40 } } }).items.find((i) => i.title === 'Място за запис').state, 'look');
   assert.equal(delayMs({ delay: { fixed: 301, rate: 48000 } }, { buffer: 128 }), 11.6); assert.equal(delayMs({}, { buffer: 128 }), null);
 });

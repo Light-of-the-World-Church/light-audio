@@ -24,6 +24,7 @@ export async function trial(dir, limit = 20000) { // null = it works, otherwise 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'svetlina-')), port = await freePort(); let err = '', ended = null; const kids = [];
   const run = (args) => { const p = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', ...args], { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] }); kids.push(p); p.stderr.on('data', (d) => { err = (err + d).slice(-600); }); return p; };
   try {
+    let sign = ''; try { sign = /sign: ([0-9a-f]{12})/.exec(fs.readFileSync(path.join(dir, 'ui/pages.js'), 'utf8'))?.[1] || ''; } catch {} if (sign && sign !== appHash(dir)) return 'страниците още се копират или са непълни'; // Dropbox may bring version.json first
     const parts = run(['--input-type=module', '-e', "import fs from 'node:fs'; for (const f of fs.readdirSync('lib')) if (f.endsWith('.mjs')) await import(process.cwd() + '/lib/' + f); process.exit(0)"]); const all = new Promise((r) => parts.on('exit', r));
     if (await Promise.race([all, wait(limit).then(() => 'late')]) !== 0) return `частите не се зареждат: ${err.trim().slice(-200) || 'няма отговор'}`;
     const p = run(['server.mjs', '--replay', '--port', String(port), '--data', path.join(tmp, 'data'), '--access', path.join(tmp, 'access.json'), '--minutes', '1']); p.on('exit', (c) => { ended = c; });

@@ -1,5 +1,6 @@
 // memory.mjs: the monitor's own memory: diary, questions, what is usual, what people said about an alert.
 // Writes only inside its own data folder. Claude reads the diary and the questions from there.
+import { attempt, saveJson, retry } from './disk.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -15,7 +16,7 @@ export class Memory {
     this.pending = []; this.recent = []; this.timer = setInterval(() => this.flush(), 5000); this.timer.unref();
   }
   #load(f, d) { try { return JSON.parse(fs.readFileSync(path.join(this.dir, f), 'utf8')); } catch { return d; } }
-  #save(f, v) { const p = path.join(this.dir, f); fs.writeFileSync(p + '.tmp', JSON.stringify(v, null, 1)); fs.renameSync(p + '.tmp', p); }
+  #save(f, v) { return saveJson(path.join(this.dir, f), v); }
 
   // --- diary
   note(kind, text, t = new Date()) {
@@ -37,12 +38,12 @@ export class Memory {
   loadTaps() { return this.#load('taps.json', []); } saveTaps(v) { this.#save('taps.json', v); } // what was tapped beside what the click was
   keepOpen(open) { const v = [...open.values()].map(({ id, title, evidence }) => ({ id, title, evidence })); const key = JSON.stringify(v); if (key === this.openKey) return; this.openKey = key; this.#save('open.json', v); }
   flush() {
-    const by = {}; for (const p of this.pending.splice(0)) (by[p.day] ??= []).push(p.line);
-    for (const [day, lines] of Object.entries(by)) {
-      const f = path.join(this.dir, 'diary', `${day}.md`);
+    retry(); const by = {}; for (const p of this.pending.splice(0)) (by[p.day] ??= []).push(p.line);
+    for (const [day, lines] of Object.entries(by)) if (!attempt('diary', () => {
+      const f = path.join(this.dir, 'diary', `${day}.md`); fs.mkdirSync(path.dirname(f), { recursive: true });
       if (!fs.existsSync(f)) fs.writeFileSync(f, `# Дневник на „Светлина - Аудио“, ${day}\n\nПише го програмата. Claude го чете, за да мисли по него. Нищо по системата не е променяно от нея.\n\n`);
       fs.appendFileSync(f, lines.join('\n') + '\n');
-    }
+    })) this.pending = [...lines.map((line) => ({ day, line })), ...this.pending].slice(-20000); // nothing is lost: it is written when the disk takes it again
   }
 
   // --- questions: for a person, or for Claude to look up

@@ -3,6 +3,7 @@
 //   last    device -> the last model seen, so that the picture stays whole while something is off
 //   normal  device -> scene, snapshot or song -> the connections that a person accepted
 //   changes every difference found, with the answer: did we do it, and why. Claude reads changes.json when asked.
+import { saveJson } from './disk.mjs';
 import fs from 'node:fs'; import path from 'node:path';
 import { flatten, dropPrivate, consoleModel } from './state.mjs'; import { wiringOf, diffWiring, LABEL, placeOf, wiresOf, differ } from './wiring.mjs';
 export { LABEL, placeOf, wiresOf, differ };
@@ -11,7 +12,7 @@ const BY = { r24: 'Друга сцена на 24R', c32: 'Друга сцена 
 export class Known {
   constructor(file, dir) { this.file = file; this.dir = dir; for (const d of [path.dirname(file), dir]) fs.mkdirSync(d, { recursive: true }); this.last = this.#load(file, {}); this.normal = this.#load(path.join(dir, 'normal.json'), {}); this.changes = this.#load(path.join(dir, 'changes.json'), []); this.wait = {}; }
   #load(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } }
-  #save(f, v) { fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 1)); fs.renameSync(f + '.tmp', f); }
+  #save(f, v) { return saveJson(f, v); }
   save() { if (!this.fresh) return; this.fresh = false; this.#save(this.file, this.last); }
   #keep() { this.#save(path.join(this.dir, 'normal.json'), this.normal); this.#save(path.join(this.dir, 'changes.json'), this.changes.slice(-300)); }
   // Before a console was ever seen by this version: its newest saved snapshot. If the last connections written by the monitor are the same, that later time counts.

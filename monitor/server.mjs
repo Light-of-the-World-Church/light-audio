@@ -14,6 +14,7 @@
  *
  * Without --lan it listens on 127.0.0.1 only. Looking is all a device can do: there is no control in this program.
  */
+import { attempt, diskBad } from './lib/disk.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,7 +33,7 @@ import { BlackBox } from './lib/blackbox.mjs';
 import { Memory, factsOf, settle } from './lib/memory.mjs';
 import { WiringLog, wiringOf, diffWiring, applyDraft, allWires, differAll } from './lib/wiring.mjs';
 import { whatIf, allToNetwork } from './lib/whatif.mjs';
-import { cardOf } from './lib/card.mjs';
+import { cardOf, withStops, brokenOf } from './lib/card.mjs';
 import { dayOf, days, linesOf } from './lib/day.mjs';
 import { loadSections, search } from './lib/search.mjs';
 import { Guide, helpFile, helpPage, HELP } from './lib/guide.mjs';
@@ -84,23 +85,23 @@ const sayFirst = (s, n) => { const left = s.alerts.filter((a) => a.verdict !== '
 function think() {
   const t = clock ? new Date(clock) : rest.off ? new Date(rest.off.at) : new Date(); if (rest.off) return thinkOff(t); lookAtChanges(t);
   const facts = [...factsOf(now.c32, '32-ката'), ...factsOf(now.r24, '24R')].filter((f) => !/:(ch\d+:(in|name)|avb\d+|project)$/.test(f.key)); // the connections are watched by lib/known.mjs, with a question
-  const s = assess({ ...now, unusual: memory.unusual(facts, dayKey(t)), expectConsoles: !rest.off && (MODE === 'replay' || Date.now() - since > 30000), flow, loops: loopsIn(now), rec: recNow(), dropped: recState.dropped, unrecorded, changes: known.waiting() }); // the first 30 s are for connecting
+  const s = assess({ ...now, unusual: memory.unusual(facts, dayKey(t)), expectConsoles: !rest.off && (MODE === 'replay' || Date.now() - since > 30000), flow, loops: loopsIn(now), rec: recNow(), dropped: recState.dropped, unrecorded, changes: known.waiting(), unwritten: diskBad() }); // the first 30 s are for connecting
   for (const a of s.alerts) { a.verdict = memory.verdictFor(a); if (acks.has(a.id)) a.seen = acks.get(a.id); if (a.ask) memory.ask(a.id, a.ask, { why: a.title }, t); }
-  sayFirst(s, now); const active = new Map(s.alerts.filter((a) => a.verdict !== 'normal').map((a) => [a.id, a]));
+  sayFirst(s, now); s.trace = withStops(s.trace, now, brokenOf(s.chain)); const active = new Map(s.alerts.filter((a) => a.verdict !== 'normal').map((a) => [a.id, a]));
   const { fresh, gone, open } = settle(active, openAlerts, carried, !!(now.c32 && now.r24 && now.sr && now.mac.procs));
   for (const a of fresh) { memory.seen(a, t); if (!a.change) memory.note({ crit: 'Спешно', warn: 'Внимание', info: 'За знание' }[a.level], `${a.title}. ${a.evidence}`, t); }
-  for (const a of gone) { acks.delete(a.id); if (a.id.startsWith('change-')) continue; const blind = !a.id.startsWith('offline') && (!now.c32 || !now.r24); memory.note(blind ? 'Не се вижда' : 'Отмина', a.title, t); } // no data is not the same as solved
-  openAlerts = open; if (MODE === 'live') memory.keepOpen(open);
-  if (now.c32 && now.r24 && now.sr) { const saved = wiring.record(wiringOf(now), t, { settle: MODE === 'live' ? 15000 : 0, seen: { c32: now.c32, r24: now.r24, sr: now.sr, ...(now.song && !now.song.error && !studio?.want && { song: now.song }) } }); if (saved && !saved.changes) memory.note('Връзки', 'записах първата подредба', t); }
-  redraw(); result = s; push();
+  for (const a of gone) { acks.delete(a.id); if (a.id.startsWith('change-')) continue; const blind = !a.id.startsWith('offline') && (!now.c32 || !now.r24); memory.note(blind ? 'Не се вижда' : 'Отмина', a.opened || a.title, t); } // no data is not the same as solved
+  for (const [id, a] of open) a.opened = openAlerts.get(id)?.opened || a.title; openAlerts = open; if (MODE === 'live') memory.keepOpen(open);
+  if (now.c32 && now.r24 && now.sr) { const saved = wiring.record(wiringOf(now), t, { settle: MODE === 'live' ? 15000 : 0, seen: { c32: now.c32, r24: now.r24, sr: now.sr, ...(now.song && !now.song.error && !studio?.want && { song: now.song }) } }); if (saved?.first) memory.note('Връзки', 'записах първата подредба', t); }
+  redraw(s); result = s; push();
 }
-function redraw() {
-  const seen = known.all(now), p = patchOf(seen); if (p) Object.assign(p, { dev: devices(), chg: marks(), plan: planOf({ ...seen, mac: now.mac }) }); shown = Object.values(p?.dev || {}).some((d) => d.s === 'old') ? traceChannels(seen.c32, seen.r24, seen.sr) : null; const text = JSON.stringify(p); if (text !== patch.text) patch = { text, key: p ? createHash('sha1').update(text).digest('hex').slice(0, 10) : 'none' };
+function redraw(s = result) {
+  const seen = known.all(now), p = patchOf(seen); if (p) Object.assign(p, { dev: devices(), chg: marks(), plan: planOf({ ...seen, mac: now.mac }), broken: brokenOf(s?.chain) }); shown = Object.values(p?.dev || {}).some((d) => d.s === 'old') ? withStops(traceChannels(seen.c32, seen.r24, seen.sr), seen, {}) : null; const text = JSON.stringify(p); if (text !== patch.text) patch = { text, key: p ? createHash('sha1').update(text).digest('hex').slice(0, 10) : 'none' };
 }
 // Stopped: the same judgement over the last picture. Nothing goes to the diary, nothing is learned, no new questions.
 function thinkOff() {
-  if (!lastSeen) return push(); const s = assess({ ...lastSeen.now, unusual: [], expectConsoles: false, flow: lastSeen.flow, changes: known.waiting() }); for (const a of s.alerts) a.verdict = memory.verdictFor(a); sayFirst(s, lastSeen.now);
-  redraw(); result = s; push();
+  if (!lastSeen) return push(); const s = assess({ ...lastSeen.now, unusual: [], expectConsoles: false, flow: lastSeen.flow, changes: known.waiting(), unwritten: diskBad() }); for (const a of s.alerts) a.verdict = memory.verdictFor(a); sayFirst(s, lastSeen.now); s.trace = withStops(s.trace, lastSeen.now, brokenOf(s.chain));
+  redraw(s); result = s; push();
 }
 let lastSeen = null; // { now, flats, flow } while the watching is stopped
 // The picture of the connections stays whole: what is off is shown as it was last seen, and said so.
@@ -113,15 +114,18 @@ function marks() { const m = {}; for (const c of known.waiting()) for (const x o
 const dayKey = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 let thinking = null; const thinkSoon = () => { thinking ??= setTimeout(() => { thinking = null; think(); }, 400); };
 
-const urgent = () => [...openAlerts.values()].filter((a) => a.level === 'crit' || a.level === 'warn').map((a) => ({ id: a.id, level: a.level, title: a.title, where: a.where, steps: (a.steps || []).slice(0, 2), ...(acks.has(a.id) && { seen: acks.get(a.id) }) }));
-const brief = (p) => ({ mode: p.mode, watch: p.watch, people: PEOPLE, recording: !!p.rec, alerts: rest.off ? [] : urgent(), meters: p.meters, at: p.at, replay: p.replay, mics: p.mics, systems: p.systems.map(({ id, title, level, headline, chain }) => ({ id, title, level, headline, chain })) });
+const urgent = (simple = true) => [...openAlerts.values()].filter((a) => a.level === 'crit' || a.level === 'warn').map((a) => ({ id: a.id, level: a.level, title: a.title, where: a.where, hall: a.hall, simple: a.simple, steps: simple && a.simple ? [a.simple] : (a.steps || []).slice(0, 2), ...(acks.has(a.id) && { seen: acks.get(a.id) }) }));
+const brief = (p) => ({ mode: p.mode, watch: p.watch, people: PEOPLE, recording: !!p.rec, playing: !!(METERS && !rest.off && levels.c32.read()?.mainPlaying), alerts: rest.off ? [] : urgent(), meters: p.meters, at: p.at, replay: p.replay, mics: p.mics, systems: p.systems.map(({ id, title, level, headline, chain }) => ({ id, title, level, headline, chain })) });
+// Where an open microphone stops, for the page of the volunteer, which gets no levels: a broken road counts only while the 32 really hears nothing there.
+const micsNow = () => { const L = METERS && !rest.off ? levels.c32.read() : null; return now.c32.channels.filter((c) => /S\d|senn/i.test(c.name)).map(({ n, name, fader, mute }) => { const a = L?.ch[n - 1], x = result?.trace.find((t) => t.n === n)?.stops?.find((s) => !(s.link && a && !a.silent)); return { n, name, fader, mute, ...(x && { stop: x.short }) }; }); };
 function payload() {
   const brief = (m) => m && { model: m.model, firmware: m.firmware, project: m.project, scene: m.scene, params: m.params };
   return { mode: MODE, meters: METERS, people: PEOPLE, at: clock || rest.off?.at || Date.now(), watch: { off: rest.off }, box: METERS ? { since: box.since, error: box.error } : null, systems: result ? [shown ? { ...result, trace: shown } : result] : [], changes: known.waiting(), consoles: { c32: brief(now.c32), r24: brief(now.r24) },
     rec: recNow(), daw: dawNow(), remind: { due: unrecorded && { since: unrecorded.since, studio: unrecorded.studio }, skip: reminder.skipped() }, ears: now.r24 ? now.r24.aux.filter((a) => a.name).map(({ n, name, fader, mute }) => ({ n, name, fader, mute })) : [],
-    mics: now.c32 ? now.c32.channels.filter((c) => /S\d|senn/i.test(c.name)).map(({ n, name, fader, mute }) => ({ n, name, fader, mute })) : [],
+    mics: now.c32 ? micsNow() : [],
     patchKey: patch.key, guideKey: guide.key, diary: memory.recent.slice(0, 200), questions: memory.questions, issues: Object.values(memory.issues), learning: memory.progress(), wiring: wiring.list(), good: baselines.list(), replay: replay && { at: replay.i, frames: replay.frames.map((f) => ({ label: f.label, note: f.note })) } };
 }
+const NOTES = ['knowledge/emergency-no-sound.md', 'knowledge/presonus-series3-avb.md', 'system/mac-audio.md', 'system/devices.md', 'system/signal-map.md', 'findings.md']; // what a problem may point to, nothing else
 const dayCache = new Map();
 function wasOf(id) {
   const it = wiring.get(id); if (!it) return null; const cur = known.all(now), then = wiring.seen(id), list = it.full ? differAll(it.full, allWires(cur), cur) : diffWiring(it.map, wiringOf(cur)), p = then && patchOf(then), chg = {};
@@ -225,7 +229,7 @@ let tapping = null;
 function watchTempo(link) { link.on('change', ({ path: p, to }) => { if (!tempo.fx || p !== `fx/ch${tempo.fx}/plugin/delay` || typeof to !== 'number') return; const t = Date.now(); tempo.delay = { fx: tempo.fx, ms: Math.round(tapMs(to)) }; clearTimeout(tapping); tapping = setTimeout(() => { if (METERS) { tempo.taps.tap(tapMs(to), t); memory.saveTaps(tempo.taps.items); } }, 2500); }); }
 // Every single change also goes, unfiltered, to a local file on this Mac (not in Dropbox) for later analysis.
 const RAW = opt('data') ? path.join(DATA, 'raw') : path.join(LOCAL, 'monitor-raw'); const raw = [];
-function flushRaw() { if (!raw.length) return; fs.mkdirSync(RAW, { recursive: true }); fs.appendFileSync(path.join(RAW, `${dayKey(new Date())}.jsonl`), raw.splice(0).join('\n') + '\n'); }
+function flushRaw() { if (!raw.length) return; const lines = raw.splice(0); if (!attempt('raw', () => { fs.mkdirSync(RAW, { recursive: true }); fs.appendFileSync(path.join(RAW, `${dayKey(new Date())}.jsonl`), lines.join('\n') + '\n'); })) raw.unshift(...lines.slice(-50000)); }
 setInterval(flushRaw, 10000).unref();
 
 // One diary line per finished move, not one per step of a moving fader. Faders are collected until the hands rest for 12 s (at most a minute), so that mixing is a line now and then.
@@ -261,7 +265,7 @@ function showFrame(i) {
 
 // ---------- web ----------
 // The new look lives in app/. The look before it stays in ui/ and opens at /old, until everybody is used to the new one.
-const APP = ['base.css', 'app.css', 'cables.css', 'live.js', 'app.js', 'before.js', 'onair.js', 'after.js', 'system.js', 'card.js', 'draft.js', 'patch.js', 'plan.js', 'graph.js', 'manual.js', 'hold.js', 'qr.js'];
+const APP = ['base.css', 'app.css', 'cables.css', 'live.js', 'app.js', 'before.js', 'onair.js', 'after.js', 'system.js', 'card.js', 'note.js', 'draft.js', 'patch.js', 'plan.js', 'graph.js', 'manual.js', 'hold.js', 'qr.js'];
 const PAGES = { '/': 'app/index.html', '/phone': 'app/phone.html', '/ears': 'app/ears.html', '/screen': 'app/screen.html', '/pair': 'app/pair.html', '/old': 'ui/index.html', ...Object.fromEntries(APP.map((f) => [`/app/${f}`, `app/${f}`])),
   ...Object.fromEntries(['app.webmanifest', 'icon-180.png', 'icon-512.png', 'style.css', 'graph.js', 'live.js', 'patch.js', 'plan.js', 'hold.js', 'manual.js'].map((f) => [`/${f}`, `ui/${f}`])) };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -300,13 +304,14 @@ const handler = async (req, res) => {
     if (url.pathname === '/api/versions') return json(200, { rows: guide.versions(), firmware: { c32: now.c32?.firmware || null, r24: now.r24?.firmware || null } });
     if (url.pathname === '/api/history') { const q = (k) => Number(url.searchParams.get(k)), to = q('to') || Date.now(), from = q('from') || to - 600000, want = (url.searchParams.get('ch') || '').split(',').filter((k) => /^([abc]([1-9]|[12]\d|3[0-2])|[rm]1)$/.test(k)).slice(0, 12); if (!want.length || !(to > from) || to - from > 2 * 864e5) return json(400, { error: 'range' }); return json(200, box.read(from, to, want, 600)); }
     if (url.pathname === '/api/state') return json(200, forRole(me.role));
-    if (url.pathname === '/api/alerts') return json(200, { ready: !rest.off && !!result && Date.now() - since > 45000, alerts: urgent().map((a) => (a.id === 'not-recording' ? { ...a, id: `${a.id}-${unrecorded?.turn || 1}` } : a)) }); // what the Mac app shows as a quiet notification
+    if (url.pathname === '/api/alerts') return json(200, { ready: !rest.off && !!result && Date.now() - since > 45000, alerts: urgent(false).map((a) => (a.id === 'not-recording' ? { ...a, id: `${a.id}-${unrecorded?.turn || 1}` } : a)) }); // what the Mac app shows as a quiet notification
     if (url.pathname === '/api/since') { const g = baselines.read(url.searchParams.get('id')); return g ? json(200, { at: g.at, ...compare(g, flats) }) : json(404, { error: 'baseline' }); }
     if (url.pathname === '/api/wiring/diff') { const a = wiring.get(url.searchParams.get('from')), seen = known.all(now), b = url.searchParams.get('to') === 'now' ? { map: wiringOf(seen), full: allWires(seen) } : wiring.get(url.searchParams.get('to')); return a && b?.map ? json(200, a.full && b.full ? differAll(a.full, b.full, seen) : diffWiring(a.map, b.map)) : json(404, { error: 'wiring' }); }
     if (url.pathname === '/api/was') { const was = wasOf(url.searchParams.get('id')); return was ? json(200, was) : json(404, { error: 'wiring' }); } // „Беше“: the picture of an earlier day and what is different now
-    if (url.pathname === '/api/card') { const c = cardOf(known.all(now), url.searchParams.get('id')); if (!c) return json(404, { error: 'channel' }); const d = devices(); return json(200, { ...c, old: Object.keys(d).filter((k) => d[k].s === 'old' && k !== 'song') }); }
+    if (url.pathname === '/api/note') { const f = url.searchParams.get('f'); if (!NOTES.includes(f)) return json(404, { error: 'note' }); let text; try { text = fs.readFileSync(path.join(KB, f), 'utf8'); } catch { return json(404, { error: 'note' }); } return json(200, { f, text }); }
+    if (url.pathname === '/api/card') { const c = cardOf(known.all(now), url.searchParams.get('id'), brokenOf(result?.chain)); if (!c) return json(404, { error: 'channel' }); const d = devices(); return json(200, { ...c, old: Object.keys(d).filter((k) => d[k].s === 'old' && k !== 'song') }); }
     if (url.pathname === '/api/days') return json(200, { days: days(DATA) });
-    if (url.pathname === '/api/day') { memory.flush(); const day = url.searchParams.get('d'), hit = dayCache.get(day), today = day === dayKey(new Date()); if (hit && (!today || Date.now() - hit.at < 60000)) return json(200, hit.v); const v = dayOf(DATA, day, box); if (!v) return json(404, { error: 'day' }); dayCache.set(day, { at: Date.now(), v }); return json(200, v); }
+    if (url.pathname === '/api/day') { memory.flush(); const day = url.searchParams.get('d'), hit = dayCache.get(day), today = day === dayKey(new Date()); if (hit && (hit.done || (today && Date.now() - hit.at < 60000))) return json(200, hit.v); const v = dayOf(DATA, day, box); if (!v) return json(404, { error: 'day' }); dayCache.set(day, { at: Date.now(), done: !today, v }); return json(200, v); }
     if (url.pathname === '/api/help') return json(200, { key: guide.key, rules: guide.read().filter((r) => /^Свирене на живо/.test(r.group) || /^Музикант сам|закъснение в ушите|в IEM/.test(r.title)).map(({ id, group, title, steps, why, care }) => ({ id, group, title, steps, why, care })) }); // for a musician: the rules that are for a musician
     if (url.pathname === '/api/params') { const f = flats[url.searchParams.get('c')]; const q = (url.searchParams.get('q') || '').toLowerCase().split(/\s+/).filter(Boolean); if (!f) return json(200, { total: 0, found: 0, items: [] }); const hit = [...f].filter(([k, e]) => q.every((w) => k.toLowerCase().includes(w) || String(e.value).toLowerCase().includes(w))); return json(200, { total: f.size, found: hit.length, items: hit.slice(0, 200).map(([k, e]) => ({ k, v: e.value, real: e.range && typeof e.value === 'number' ? Math.round((e.range.min + e.value * (e.range.max - e.range.min)) * 100) / 100 : undefined, unit: e.range?.units })) }); }
     if (url.pathname === '/api/search') { const q = url.searchParams.get('q') || ''; return json(200, { rules: guide.search(q), hits: search(sections, q) }); }
@@ -320,7 +325,7 @@ const handler = async (req, res) => {
   if (req.method === 'POST') { // these write only into the monitor's own memory
     const from = req.headers.origin; if ((from && from.toLowerCase() !== `http://${host}`) || !/^application\/json/.test(req.headers['content-type'] || '')) return json(403, { error: 'origin' });
     let body = ''; for await (const c of req) { body += c; if (body.length > 10000) return json(413, { error: 'too big' }); }
-    let b; try { b = JSON.parse(body); } catch { return json(400, { error: 'json' }); }
+    let b; try { b = JSON.parse(body); } catch {} if (!b || typeof b !== 'object' || Array.isArray(b)) return json(400, { error: 'Не разбрах заявката.' });
     if (url.pathname === '/api/pair') { const r = access.pair(b.code, b.name); if (r.error) return json(403, { error: r.error }); memory.note('Достъп', `Допуснато е устройство „${r.device.name}“ (${ROLES[r.device.role]})`); push(); res.setHeader('set-cookie', cookieOf(r.key)); return json(200, { role: r.device.role }); }
     if (url.pathname === '/api/update') { if (me.role !== 'owner') return json(403, { error: 'role' }); return json(200, { ok: takeNew() }); } // only from this Mac
     if (url.pathname === '/api/watch') { if (me.role !== 'owner') return json(403, { error: 'role' }); if (!watching) return json(409, { error: 'В повторението няма какво да се спре.' }); return json((b.on ? watching.resume : watching.pause)('Мак') ? 200 : 409, { off: rest.off }); } // our own watching, never the consoles
@@ -328,7 +333,7 @@ const handler = async (req, res) => {
       if (url.pathname === '/api/access/code') { const c = access.newCode(b.role); return c ? json(200, c) : json(400, { error: 'role' }); }
       if (url.pathname === '/api/access/revoke') { const ok = access.revoke(b.id); for (const c of clients) if (c.device === b.id) c.end(); if (ok) memory.note('Достъп', 'Махнато е устройство'); push(); return json(ok ? 200 : 404, { ok }); } return json(404, { error: 'not found' }); }
     if (rest.off && ['/api/preflight', '/api/good'].includes(url.pathname)) return json(409, { error: 'Наблюдението е спряно. Пусни го, за да виждам истинското състояние.' });
-    if (url.pathname === '/api/preflight') { if (!result) return json(409, { error: 'Още събирам данни' }); const g = baselines.read(baselines.list()[0]?.id); const r = preflight(result, { mac: now.mac, sr: now.sr, daw: now.daw, since: g ? compare(g, flats) : null }); memory.note('Проверка', r.text); push(); return json(200, { at: Date.now(), ...r }); }
+    if (url.pathname === '/api/preflight') { if (!result) return json(409, { error: 'Още събирам данни' }); const g = baselines.read(baselines.list()[0]?.id); const r = preflight(result, { mac: now.mac, sr: now.sr, daw: now.daw, tracks: now.song?.tracks?.filter((t) => t.rec).length || 0, since: g ? compare(g, flats) : null }); memory.note('Проверка', r.text); push(); return json(200, { at: Date.now(), ...r }); }
     if (url.pathname === '/api/good') { if (!flats.c32 || !flats.r24) return json(409, { error: 'Трябва да виждам и двата пулта, за да запомня пълното състояние.' }); const id = baselines.save(flats), said = String(b.note || '').trim().slice(0, 500); memory.note('Запомнено', `Човек каза, че всичко работи. Записах всички настройки за сравнение.${said ? ` Каза и какво не е наред: ${said}` : ''}`); push(); return json(200, { id }); }
     if (url.pathname === '/api/judge') { const a = result?.alerts.find((x) => x.id === b.id); if (!a || !['normal', 'problem'].includes(b.verdict)) return json(404, { error: 'alert' }); if (a.id === 'not-recording') { if (b.verdict === 'normal') noRecording(true, me.role === 'owner' ? 'Мак' : me.name); return json(200, { ok: true }); } memory.judge(a, b.verdict, b.note); think(); return json(200, { ok: true }); }
     if (url.pathname === '/api/norec') { if (b.on === 'later') { reminder.later(); if (unrecorded) { unrecorded = null; memory.note('Запис', `Напомнянето за запис е отложено с 30 минути (${me.role === 'owner' ? 'Мак' : me.name}).`); if (result && !rest.off) think(); } return json(200, { ok: true }); } if (typeof b.on !== 'boolean') return json(400, { error: 'on' }); noRecording(b.on, me.role === 'owner' ? 'Мак' : me.name); return json(200, { ok: true, skip: reminder.skipped() }); } // our own reminder, never Studio One
