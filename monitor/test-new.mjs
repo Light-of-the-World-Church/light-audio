@@ -224,6 +224,11 @@ test('audit: a channel is found by what people call it, and a broken road is dra
   assert.match(src, /deadRoad\(l\) \? 'dead'/); assert.match(APP['plan.js'], /this\.dead\(l\) \? 'dead'/); assert.match(APP['system.js'], /\? 'dead' : ''/); assert.match(fs.readFileSync(at('app/cables.css'), 'utf8'), /\.pb-cable\.dead[^]*\.pl-line\.dead[^]*\.wires \.w\.dead/);
 });
 
+test('audit: the form of the draft says „в черновата“ for everything that the draft has changed, also for the reserve that lives in the same number', () => {
+  const src = APP['draft.js'].match(/inDraft = \(id, what\) => ([^\n]+?), nowSay = /)[1], ask = (list) => new Function('Draft', 'id', 'what', `return ${src}`).bind(null, { list }); const avb = ask([{ row: 'c32-7', what: 'in', src: 'avb', to: 3 }]), usb = ask([{ row: 'c32-7', what: 'in', src: 'usb', to: 3 }]);
+  assert.equal(avb('c32-7', 'in'), true); assert.equal(avb('c32-7', 'spare'), true, 'the AVB number is the input and the reserve at once'); assert.equal(usb('c32-7', 'spare'), false); assert.equal(avb('c32-8', 'spare'), false); assert.match(APP['card.js'], /на mute<\/em>' : ''\} \$\{v \?/, 'a word must not stick to the one before it');
+});
+
 // ---------- the server ----------
 async function serve(more, run) {
   const dir = tmp(), port = 20000 + Math.floor(Math.random() * 8000), p = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', at('server.mjs'), ...more, '--port', String(port), '--data', dir, '--access', path.join(dir, 'access.json')], { stdio: ['ignore', 'pipe', 'inherit'] });
