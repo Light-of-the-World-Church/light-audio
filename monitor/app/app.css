@@ -57,3 +57,5 @@ li.whole { display:block !important; } #dayline .tick { stroke:var(--muted); str
 .lede { margin-block:6px 14px; } .panes section > h2 + .small { margin-top:4px; } .panes :is(#goodask,#goodinfo,#rcsong) { margin-block:10px; } #rcrows,#rctracks,#rcsay { margin-top:10px; } #rcsay + ul { margin-top:6px; }
 :is(#rules,#books,#plrules,#plbooks,#verrules,#rcrules) h3 { margin:20px 0 6px; } :is(#rules,#books,#plbooks) h3:first-child { margin-top:12px; } #plrules,#plbooks,#params,#vers,#gspan { margin-top:10px; } #lvpast .lede { margin-bottom:8px; }
 .dayfirst:not([hidden]) { display:flex; flex-direction:column; } .dayfirst > #past { order:-1; margin-bottom:26px; } .dayfirst > #past > h2:first-child { margin-top:0; }
+
+#parts td:nth-child(2) { white-space:nowrap; } #parts tr.near td { font-weight:600; }
