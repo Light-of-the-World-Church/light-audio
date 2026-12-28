@@ -15,7 +15,7 @@ $('now').onclick = (e) => { const b = e.target.closest('button'); if (!b) return
 // ---- everything about one problem, in a sheet at the side. It stays open while the state is refreshed, and what is being written is never lost.
 const More = { id: null,
   open(id) { this.id = id; this.draw(); if (!$('more').open) $('more').showModal(); },
-  draw() { const s = Live.state, a = s?.systems[0]?.alerts.find((x) => x.id === this.id), el = $('more'); if (!a) { if (this.id && el.open) { const n = el.querySelector('.gone'); if (n) n.hidden = false; } return; } setHtml(el, `<div class="sheethead"><h2>${mark(a.level)} ${esc(a.title)}</h2><button class="quiet" data-close>Затвори</button></div><p class="gone panel" hidden>Това вече отмина.</p>${alertBody(a)}`); el.querySelector('.gone').hidden = true; } };
+  draw() { const s = Live.state, a = s?.systems[0]?.alerts.find((x) => x.id === this.id), el = $('more'); if ([...el.querySelectorAll('input')].some((i) => i.value)) return; if (!a) { if (this.id && el.open) { const n = el.querySelector('.gone'); if (n) n.hidden = false; } return; } setHtml(el, `<div class="sheethead"><h2>${mark(a.level)} ${esc(a.title)}</h2><button class="quiet" data-close>Затвори</button></div><p class="gone panel" hidden>Това вече отмина.</p>${alertBody(a)}`); el.querySelector('.gone').hidden = true; } };
 $('more').onclick = (e) => alertClick(e); $('more').onsubmit = (e) => alertSubmit(e);
 
 // ---- levels. The rows are made once and after that only their bars and words change, twice a second.

@@ -78,6 +78,12 @@ test('draft: a wrong or foreign change is refused with words', () => {
   for (const x of [{ row: 'venu-1', what: 'in' }, { row: 'c32-99', what: 'in', src: 'avb', to: 1 }, { row: 'c32-7', what: 'in', src: 'avb', to: 999 }, { row: 'c32-7', what: 'fader', to: 1 }, { row: '__proto__', what: 'in' }]) assert.throws(() => applyChanges(copy(), [x]), /[а-я]/); assert.throws(() => applyChanges({}, [{ row: 'c32-7', what: 'in', src: 'avb', to: 3 }]), /Още не съм виждал/);
 });
 
+test('draft: each form opens on what is true now, so one careless press changes nothing', () => {
+  const S = copy(), data = patchOf(S), src = APP['draft.js'], cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b)), ctx = { Patch: { data, cols: data.cols }, esc: (x) => String(x ?? '') }; vm.runInNewContext(cut('const SRC_BG', '// ---- the panel at the side').replaceAll('const ', 'var '), ctx); let n = 0;
+  for (const id of rowsOf(data).map((r) => r.id).filter((x) => /^(r24|c32|avb|sr|o32|ret|m24)-/.test(x))) for (const f of ctx.formsOf(id).matchAll(/data-what="(\w+)"([^]*?)<\/form>/g)) { if (['ear', 'send'].includes(f[1])) continue; const el = Object.fromEntries([...f[2].matchAll(/<select name="(\w+)"[^>]*>([^]*?)<\/select>/g)].map((s) => [s[1], { value: (s[2].match(/value="([^"]*)" selected/) || s[2].match(/value="([^"]*)"/))[1] }])); if (Object.values(el).some((x) => x.value === '')) continue; const r = whatIf(S, [{ ...ctx.changeOf(id, { dataset: { what: f[1] }, elements: el }) }]); assert.ok(r.steps[0].same, `${id} ${f[1]}: ${r.steps[0].from} → ${r.steps[0].to}`); n++; }
+  assert.ok(n > 150, `only ${n} forms`);
+});
+
 // ---------- roads, cards ----------
 test('roads: when the console names nobody for its AVB inputs, it hears the other console number for number (seen on 27.12)', () => {
   const con = { hears: Array.from({ length: 8 }, () => ({ who: '' })) }; assert.deepEqual(hearsOf(con, 'r24').map((h) => h.send), [1, 2, 3, 4, 5, 6, 7, 8]); assert.deepEqual(heardOn(con, 'r24', 29), { who: 'r24', n: 29 }); assert.deepEqual(hearsOf({ hears: [{ who: 'mac', send: 1 }] }, 'r24'), [{ who: 'mac', send: 1 }]);
