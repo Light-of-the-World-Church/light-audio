@@ -3,7 +3,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import vm from 'node:vm'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { flatten, dropPrivate, consoleModel } from './lib/state.mjs'; import { patchOf, mainBy } from './lib/patch.mjs'; import { whatIf, applyChanges, allToNetwork, sayChange } from './lib/whatif.mjs'; import { hearsOf, heardOn, loopsOf } from './lib/loops.mjs'; import { cardOf, cards } from './lib/card.mjs';
 import { days, linesOf, storyOf, quietOff, dayOf, titleOf } from './lib/day.mjs'; import { WiringLog, wiringOf, allWires, differAll, diffWiring } from './lib/wiring.mjs'; import { stamp } from './lib/version.mjs'; import { lanAddresses, ROLES } from './lib/access.mjs';
-import { site } from './lib/site.mjs'; import { inventory, sources } from './tools/ui-inventory.mjs'; import { askAll, lost } from './tools/api-shape.mjs'; import { translate, dictionary, check, build } from './tools/lang.mjs';
+import { site } from './lib/site.mjs'; import { inventory, sources } from './tools/ui-inventory.mjs'; import { askAll, lost } from './tools/api-shape.mjs'; import { translate, dictionary, check, build, sameRules } from './tools/lang.mjs';
 site.avb = { '000A92FFFE000024': 'r24', '000A92FFFE000032': 'c32', AAAAAAAAAAAA0000: 'mac' }; // the numbers of the invented consoles, whatever site.json says
 const HERE = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(HERE, ...p), text = (f) => fs.readFileSync(at(f), 'utf8'), golden = (f) => JSON.parse(text(`golden/${f}.json`));
 const R = JSON.parse(text('replay/incident-2026-12-22.json')), load = (f, id) => f && consoleModel(dropPrivate(flatten(JSON.parse(fs.readFileSync(at('replay/snapshots', f), 'utf8')).state.internal)), id);
@@ -230,7 +230,7 @@ async function serve(more, run) {
 }
 const send = (u, b, h = {}) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(b) });
 test('web: everything the old program answered, the new one answers in the same shape', async () => {
-  await serve(['--replay'], async (L) => { const was = golden('api'), is = await askAll(L); assert.deepEqual(is.pages, was.pages); for (const k of ['gets', 'posts']) for (const u of Object.keys(was[k])) { assert.equal(is[k][u].status, was[k][u].status, u); assert.deepEqual(lost(was[k][u].shape, is[k][u].shape).filter((x) => fs.existsSync(path.join(import.meta.dirname, '../manuals')) || !/\.(bg|kb): missing$/.test(x)), [], u); } });
+  await serve(['--replay'], async (L) => { const was = golden('api'), is = await askAll(L); assert.deepEqual(is.pages, was.pages); for (const k of ['gets', 'posts']) for (const u of Object.keys(was[k])) { assert.equal(is[k][u].status, was[k][u].status, u); assert.deepEqual(lost(was[k][u].shape, is[k][u].shape).filter((x) => fs.existsSync(path.join(import.meta.dirname, '../manuals')) || !/\.(bg|kb): /.test(x)), [], u); } });
 });
 test('web: the new roads: card, day, draft, was, seen by, good with a word, help for the musician, the old look', async () => {
   await serve(['--replay'], async (L) => {
@@ -270,7 +270,8 @@ test('demo: an invented church in its own folder, nothing is written or read in 
 });
 // ---------- the languages ----------
 test('language: every text has its translation, none is left over, and the copy is whole', { skip: !fs.existsSync(path.join(import.meta.dirname, 'lang/bg.json')) }, () => {
-  assert.deepEqual(check('bg'), { left: [], bare: [], holes: [] });
+  assert.deepEqual(check('bg'), { left: [], bare: [], holes: [], rules: [] });
+  const en = '# x\n\n## A\n### b\n**Sign:** main-mute\n1. One\n**Page:** console 21\n'; assert.deepEqual(sameRules(en, en.replace('Sign', 'Знак').replace('console', 'пулт').replace('One', 'Едно')), []); for (const [x, y] of [['main-mute', 'main'], ['21', '12'], ['1. One\n', '']]) assert.equal(sameRules(en, en.replace(x, y)).length, 1, x);
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-')), to = build('bg', path.join(d, 'copy')), html = fs.readFileSync(path.join(to, 'app/index.html'), 'utf8'); assert.match(html, /<html lang="bg">/); assert.throws(() => build('bg', to), /not empty/);
   for (const f of fs.readdirSync(path.join(to, 'app')).filter((x) => x.endsWith('.js'))) { const t = fs.readFileSync(path.join(to, 'app', f), 'utf8'); assert.doesNotThrow(() => new vm.Script(t), f); assert.doesNotMatch(t, /\/\*=[\w-]+\*\/'/, `${f}: a note stays in the copy`); }
   assert.equal(translate('x.js', "a('one', /*=many*/'one', `${n} of ${m}`)", { 'x.js': { one: 'едно', 'one#many': 'едни', '{0} of {1}': 'от {1}: {0}' } }), "a('едно', 'едни', `от ${m}: ${n}`)"); fs.rmSync(d, { recursive: true });

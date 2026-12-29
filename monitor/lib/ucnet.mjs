@@ -4,11 +4,9 @@ import { createRequire } from 'node:module';
 import { EventEmitter } from 'node:events';
 import dgram from 'node:dgram';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
-import { flatten, dropPrivate, isPrivate, plain } from './state.mjs';
+import { flatten, dropPrivate, isPrivate, plain } from './state.mjs'; import { VENDOR } from './site.mjs';
 
-const VENDOR = process.env.AUDIOSYSTEM_VENDOR || path.join(os.homedir(), '.local/share/audiosystem/vendor/node_modules');
 const require = createRequire(import.meta.url);
 
 // The whitelist. Same list as tools/snapshot.js. Meters ('UM') pass only when the user has allowed them.

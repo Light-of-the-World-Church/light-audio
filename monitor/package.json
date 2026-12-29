@@ -1,0 +1,18 @@
+{
+  "name": "svetlina-audio",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Watches a church sound system (two PreSonus StudioLive consoles, a Mac with SuperRack Performer and Studio One) and says in plain words what works, what does not and what to try. Read-only.",
+  "license": "MIT",
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "demo": "node --disable-warning=ExperimentalWarning server.mjs --demo",
+    "start": "node --disable-warning=ExperimentalWarning server.mjs --live --meters",
+    "test": "node --disable-warning=ExperimentalWarning --test test.mjs test-new.mjs",
+    "lang": "node tools/lang.mjs check"
+  },
+  "dependencies": {
+    "@featherbear/presonus-studiolive-api": "1.9.1",
+    "pdfjs-dist": "6.5.438"
+  }
+}

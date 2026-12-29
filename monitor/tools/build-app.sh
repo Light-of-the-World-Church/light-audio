@@ -4,6 +4,7 @@
 # Usage: zsh build-app.sh [folder]   (default: ~/Applications). It does NOT start by itself at login.
 # For tests: PORT=8799 ARGS="--replay" zsh build-app.sh <folder>, then run it with SVETLINA_TEST=<picture.png>
 set -e
+NODE=$HOME/.local/node/bin/node; [[ -x $NODE ]] || NODE=$(command -v node) || { echo "Node.js was not found."; exit 1; }
 PORT=${PORT:-8787}; ARGS=(${=ARGS:---live --meters --lan} --port $PORT); HERE=${0:A:h}; OUT=${1:-$HOME/Applications}; APP="$OUT/Svetlina Audio.app"; LOCAL=$HOME/.local/share/audiosystem
 TMP=$(mktemp -d); B="$TMP/a.app/Contents"; mkdir -p "$OUT" "$LOCAL/bin" "$B/MacOS" "$B/Resources" "$TMP/i.iconset"
 [[ -x $LOCAL/bin/audio-latency ]] || clang -O1 "$HERE/latency.c" -framework CoreAudio -framework CoreFoundation -o "$LOCAL/bin/audio-latency"
@@ -13,5 +14,5 @@ P="$B/Info.plist"; plutil -create xml1 "$P"; s() { plutil -insert "$1" -string "
 s CFBundleName "Svetlina Audio"; s CFBundleIdentifier ${ID:-local.church.svetlina}; s CFBundleExecutable SvetlinaAudio; s CFBundlePackageType APPL; s CFBundleShortVersionString 0.4; s CFBundleIconFile icon; s LSMinimumSystemVersion 13.0
 s NSLocalNetworkUsageDescription "Reads the state of the consoles over the network. Changes nothing."; s NSRemovableVolumesUsageDescription "The program and its diary are on the external disk."
 plutil -insert NSHighResolutionCapable -bool YES "$P"; plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$P"
-s SVPort $PORT; s SVDir "${HERE:h}"; s SVNode "$HOME/.local/node/bin/node"; s SVLog "$LOCAL/monitor-$PORT.log"; plutil -insert SVArgs -array "$P"; for a in $ARGS; do plutil -insert SVArgs -string "$a" -append "$P"; done
+s SVPort $PORT; s SVDir "${HERE:h}"; s SVNode "$NODE"; s SVLog "$LOCAL/monitor-$PORT.log"; plutil -insert SVArgs -array "$P"; for a in $ARGS; do plutil -insert SVArgs -string "$a" -append "$P"; done
 codesign --force -s - "$TMP/a.app" 2>/dev/null; [[ -e "$APP" ]] && rm -rf "$APP"; mv "$TMP/a.app" "$APP"; rm -rf "$TMP"; echo "$APP"

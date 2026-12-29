@@ -43,7 +43,7 @@ import { Rest, long } from './lib/rest.mjs';
 import { RecordReminder, bandOf } from './lib/remind.mjs';
 import { Baselines, compare } from './lib/baseline.mjs';
 import { preflight, PEOPLE } from './lib/preflight.mjs';
-import { site } from './lib/site.mjs';
+import { site, VENDOR } from './lib/site.mjs';
 import { Versions, trial, guarded } from './lib/version.mjs';
 import { ROLES, Access, lanAddresses, sameNet, isLoopback } from './lib/access.mjs';
 
@@ -267,14 +267,15 @@ function showFrame(i) {
 }
 
 // ---------- web ----------
-// The new look lives in app/. The look before it stays in ui/ and opens at /old, until everybody is used to the new one.
 const APP = ['base.css', 'app.css', 'cables.css', 'live.js', 'app.js', 'before.js', 'onair.js', 'after.js', 'system.js', 'card.js', 'note.js', 'draft.js', 'patch.js', 'plan.js', 'graph.js', 'manual.js', 'hold.js', 'qr.js'];
-const PAGES = { '/': 'app/index.html', '/phone': 'app/phone.html', '/ears': 'app/ears.html', '/screen': 'app/screen.html', '/pair': 'app/pair.html', '/old': 'ui/index.html', ...Object.fromEntries(APP.map((f) => [`/app/${f}`, `app/${f}`])),
-  ...Object.fromEntries(['app.webmanifest', 'icon-180.png', 'icon-512.png', 'style.css', 'graph.js', 'live.js', 'patch.js', 'plan.js', 'hold.js', 'manual.js'].map((f) => [`/${f}`, `ui/${f}`])) };
+const PAGES = { '/': 'app/index.html', '/phone': 'app/phone.html', '/ears': 'app/ears.html', '/screen': 'app/screen.html', '/pair': 'app/pair.html', ...Object.fromEntries(APP.map((f) => [`/app/${f}`, `app/${f}`])),
+  ...Object.fromEntries(['app.webmanifest', 'icon-180.png', 'icon-512.png'].map((f) => [`/${f}`, `ui/${f}`])),
+  // The addresses of the look before 28.12.2026. A program of that time asks for them before it accepts a newer version. Where its files are still in ui/, it still opens.
+  ...Object.fromEntries([['old', 'index.html', 'index.html'], ['style.css', 'style.css', 'base.css'], ...['graph.js', 'live.js', 'patch.js', 'plan.js', 'hold.js', 'manual.js'].map((f) => [f, f, f])].map(([u, was, now]) => [`/${u}`, fs.existsSync(path.join(HERE, 'ui', was)) ? `ui/${was}` : `app/${now}`])) };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const OPEN = new Set(['/pair', '/app/base.css', '/app/live.js', '/style.css', '/live.js', '/app.webmanifest', '/icon-180.png', '/icon-512.png']); // may be seen before pairing
+const OPEN = new Set(['/pair', '/app/base.css', '/app/live.js', '/app.webmanifest', '/icon-180.png', '/icon-512.png']); // may be seen before pairing
 // A file as it is, or the part of it that was asked for: a manual of 20 MB is read page by page.
-const PDFJS = path.join(process.env.AUDIOSYSTEM_VENDOR || path.join(LOCAL, 'vendor/node_modules'), 'pdfjs-dist');
+const PDFJS = path.join(VENDOR, 'pdfjs-dist');
 const PART = { '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm' };
 const pdfPart = (p) => (/^build\/pdf(\.worker)?\.min\.mjs$/.test(p) ? path.join(PDFJS, 'legacy', p) : /^(cmaps\/[\w-]+\.bcmap|standard_fonts\/[\w-]+\.(pfb|ttf)|wasm\/[\w-]+\.(wasm|js)|iccs\/[\w-]+\.icc)$/.test(p) ? path.join(PDFJS, p) : null);
 function sendFile(req, res, file, type) {
@@ -283,7 +284,7 @@ function sendFile(req, res, file, type) {
   let from = 0, to = size - 1; if (m && (m[1] || m[2])) { if (m[1]) { from = Number(m[1]); if (m[2]) to = Math.min(to, Number(m[2])); } else from = Math.max(0, size - Number(m[2])); if (from > to) { res.writeHead(416, { 'content-range': `bytes */${size}` }); return res.end(); } head['content-range'] = `bytes ${from}-${to}/${size}`; }
   res.writeHead(head['content-range'] ? 206 : 200, { ...head, 'content-length': to - from + 1 }); const s = fs.createReadStream(file, { start: from, end: to }); s.on('error', () => res.destroy()); res.on('close', () => s.destroy()); s.pipe(res);
 }
-const VIEW = new Set(['/phone', '/screen', '/hold.js', '/app/hold.js', '/api/state', '/api/events']); // all that a volunteer's device may open
+const VIEW = new Set(['/phone', '/screen', '/app/hold.js', '/api/state', '/api/events']); // all that a volunteer's device may open
 const MUSIC = new Set([...VIEW, '/ears', '/api/ears', '/api/help']); // a musician also sees the in-ear mixes; nobody can move them from here
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 let bonjour = ''; try { bonjour = execFileSync('/usr/sbin/scutil', ['--get', 'LocalHostName'], { encoding: 'utf8', timeout: 3000 }).trim().toLowerCase(); } catch {}

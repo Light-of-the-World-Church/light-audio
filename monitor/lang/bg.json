@@ -1734,7 +1734,8 @@
   "one connection differs": "една връзка е различна",
   "{0} connections differ": "{0} връзки са различни",
   "{0} None. The connections are as usual.": "{0} Няма. Връзките са като обичайните.",
-  ".#decimal": ","
+  ".#decimal": ",",
+  "Ready, but {0} things need a look": "Готово, но {0} неща искат поглед"
  },
  "app/card.js": {
   "Reading…": "Чета…",
@@ -2106,8 +2107,6 @@
   "opens the search,": "отваря търсенето,",
   "closes.": "затваря.",
   "The program": "Програмата",
-  "The old look": "Старият изглед",
-  "stays for one more version, just in case.": "остава още една версия, за всеки случай.",
   "Load now": "Зареди сега",
   "Later": "По-късно",
   "Stop watching?": "Да спра ли наблюдението?",

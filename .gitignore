@@ -1,6 +1,6 @@
 .DS_Store
 node_modules/
-# The knowledge base (names of people, manuals, snapshots, diary) lives beside the program, in Dropbox. Only links to it stand here.
+# The knowledge base of one church (rules, manuals, notes, snapshots) lives beside the program and never in git.
 /library
 /manuals
 /rules
@@ -17,3 +17,6 @@ node_modules/
 /monitor-data
 /data*/
 *.log
+# Written by tools/release.mjs for one installed copy.
+/monitor/version.json
+/monitor/ui/pages.js

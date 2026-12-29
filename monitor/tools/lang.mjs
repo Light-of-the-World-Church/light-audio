@@ -9,6 +9,7 @@
  * The dictionary: { "app/live.js": { "Now": "Сега" } }. The same English with two meanings in one file gets a note in front of the string,
  * and the note stands behind the text in the dictionary: / *=many* /'urgent' (without the spaces) is "urgent#many". The copy does not carry the note.
  * Under "=" stand the texts that are the same in both languages.
+ * A file that is all words is translated as a whole: lang/bg.guide.md takes the place of guide.md.
  */
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
@@ -61,7 +62,7 @@ export const pieces = (file, src) => (/\.(m?js)$/.test(file) ? lex(src) : /\.htm
 export function keyOf(src, p) { if (!p.holes?.length) return src.slice(p.from, p.to); let s = '', at = p.from; p.holes.forEach(([a, b], n) => { s += `${src.slice(at, a)}{${n}}`; at = b; }); return s + src.slice(at, p.to); }
 
 const HERE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-// Everything that has words for people. The look before 28.12.2026 (ui/) is Bulgarian only and leaves with its last version.
+// Everything that has words for people.
 export const FILES = ['server.mjs', 'test.mjs', 'test-new.mjs', ...['lib', 'app'].flatMap((d) => fs.readdirSync(path.join(HERE, d)).filter((f) => /\.(m?js|html|css)$/.test(f)).sort().map((f) => `${d}/${f}`)), 'tools/app.m', 'tools/build-app.sh', 'tools/release.mjs', 'tools/unread.mjs', 'tools/api-shape.mjs', 'replay/incident-2026-12-22.json', 'ui/app.webmanifest'];
 export const dictionary = (code) => { try { return JSON.parse(fs.readFileSync(path.join(HERE, 'lang', `${code}.json`), 'utf8')); } catch { return {}; } };
 // The pieces of one file with their names in the dictionary. A regular expression begins with "/", so that it is never taken for a sentence.
@@ -74,20 +75,24 @@ export function translate(file, src, dict, used) {
 }
 // What is wrong with a dictionary: an entry that no text uses any more, a text that repeats a translated one with another number of holes, and a sentence with no translation.
 const CODE = (k) => !/[A-Za-z]{2}/.test(k) || !/[ .,:!?…]/.test(k.trim()) && !/^[A-Z][a-z]+$/.test(k) || /^\.{0,2}\/|^node:|charset=|^\(|^:|^[\w.{}/-]+\.\w{2,4}$|[?&]\w+=|[<>=;{}\\[\]|]{2}|=>|\b(?:const|px|var\(|flex|solid|function)\b|^[\w.#\-[\]=" *:>,()]*[.#[>=][\w.#\-[\]=" *:>,()]*$/.test(k);
+// The rules in another language: the same rules in the same order, for the same warnings and with the same pages.
+const WHOLE = 'guide.md', lines = (t) => t.slice(t.indexOf('\n## ')).split('\n').filter((l) => l.trim());
+export function sameRules(en, other) { const A = lines(en), B = lines(other), kind = (l) => /^(#+|\d+\.|\*\*)/.exec(l)?.[1] || ''; if (A.length !== B.length) return [`${A.length} lines in English, ${B.length} in the translation`]; return A.flatMap((a, i) => { const b = B[i], v = (l) => l.replace(/^\*\*[^*]+\*\* ?/, ''), nums = (l) => (l.match(/\d+/g) || []).join(); return kind(a) !== kind(b) || (/^\*\*Sign:/.test(a) && v(a) !== v(b)) || (/^\*\*Page:/.test(a) && nums(a) !== nums(b)) ? [b.slice(0, 120)] : []; }); }
 export function check(code) {
   const dict = dictionary(code), same = new Set(dict['='] || []), used = new Set(), left = [], bare = [], holes = [], n = (t) => (t.match(/\{\d+\}/g) || []).sort().join();
   for (const f of FILES) { const src = fs.readFileSync(path.join(HERE, f), 'utf8'); translate(f, src, dict, used); if (/^(?:lib|app)\/|^server/.test(f)) for (const p of named(f, src)) if (p.kind !== 'regex' && p.kind !== 'name' && !Object.hasOwn(dict[f] || {}, p.k) && !CODE(p.k) && !same.has(p.k)) bare.push(`${f}: ${p.k.slice(0, 120)}`); }
   for (const [f, d] of Object.entries(dict)) if (f !== '=') for (const [k, t] of Object.entries(d)) { if (!used.has(`${f}|${k}`)) left.push(`${f}: ${k.slice(0, 120)}`); if (k[0] !== '/' && n(k) !== n(t)) holes.push(`${f}: ${k.slice(0, 120)}`); }
-  return { left, bare, holes };
+  const whole = path.join(HERE, 'lang', `${code}.${WHOLE}`), rules = fs.existsSync(whole) ? sameRules(fs.readFileSync(path.join(HERE, WHOLE), 'utf8'), fs.readFileSync(whole, 'utf8')) : [`there is no lang/${code}.${WHOLE}`];
+  return { left, bare, holes, rules };
 }
 // The whole program in another language, in an empty folder. What has no translation stays in English.
 export function build(code, to) {
   if (fs.existsSync(to) && fs.readdirSync(to).length) throw new Error(`${to} is not empty`); const dict = dictionary(code), skip = new Set(['lang', 'version.json', 'node_modules', 'monitor-data', '.DS_Store']);
   const copy = (d) => { fs.mkdirSync(path.join(to, d), { recursive: true }); for (const e of fs.readdirSync(path.join(HERE, d), { withFileTypes: true })) { if (skip.has(e.name)) continue; const f = path.join(d, e.name); if (e.isDirectory()) copy(f); else if (e.isFile()) { const from = path.join(HERE, f); if (dict[f] && FILES.includes(f)) fs.writeFileSync(path.join(to, f), translate(f, fs.readFileSync(from, 'utf8'), dict), { mode: fs.statSync(from).mode }); else fs.copyFileSync(from, path.join(to, f)); } } };
-  copy('.'); return to;
+  copy('.'); const whole = path.join(HERE, 'lang', `${code}.${WHOLE}`); if (fs.existsSync(whole)) fs.copyFileSync(whole, path.join(to, WHOLE)); return to;
 }
 if (process.argv[1]?.endsWith('lang.mjs')) {
   const [what, to] = process.argv.slice(2);
-  if (what === 'check') { const codes = fs.readdirSync(path.join(HERE, 'lang')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)); let bad = 0; for (const c of codes) { const r = check(c); for (const [k, say] of [['bare', 'has no translation'], ['left', 'is translated, but nobody says it any more'], ['holes', 'has other numbers in the translation']]) for (const x of r[k]) { bad++; console.log(`${c}: ${say}: ${x}`); } } console.log(bad ? `${bad} to repair` : 'Every text has its translation.'); process.exitCode = bad ? 1 : 0; }
+  if (what === 'check') { const codes = fs.readdirSync(path.join(HERE, 'lang')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)); let bad = 0; for (const c of codes) { const r = check(c); for (const [k, say] of [['bare', 'has no translation'], ['left', 'is translated, but nobody says it any more'], ['holes', 'has other numbers in the translation'], ['rules', `is not like its rule in ${WHOLE}`]]) for (const x of r[k]) { bad++; console.log(`${c}: ${say}: ${x}`); } } console.log(bad ? `${bad} to repair` : 'Every text has its translation.'); process.exitCode = bad ? 1 : 0; }
   else if (/^[a-z]{2}$/.test(what || '') && to && fs.existsSync(path.join(HERE, 'lang', `${what}.json`))) console.log(`The copy is in ${build(what, to)}`); else { console.error('node tools/lang.mjs bg <empty folder>   or   node tools/lang.mjs check'); process.exitCode = 1; }
 }
