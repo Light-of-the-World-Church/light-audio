@@ -43,6 +43,8 @@ For each one: maker and exact model, firmware or version, what it is for. For a 
 
 For each console: how many inputs, channels, groups, mixes, and what feeds the main output. For each program: device inputs, channels or tracks, outputs. If theirs differs from the card, the person is right: write `layers` in the device itself.
 
+If nothing reads the device yet, ask what happens inside it: does channel 5 leave as number 5? Which channels go to the main mix? Write it in [`inside`](your-system.md#describe-it), and the names in `names`. Then *Connections* and *Draft* follow every sound through it.
+
 ### 4. The connections
 
 For each step of each road: what carries it, which numbers leave, which numbers arrive. Ask especially:
@@ -51,7 +53,7 @@ For each step of each road: what carries it, which numbers leave, which numbers 
 - Does something go there **and** back on the same network?
 - Does a computer join several devices into one? In which order? The numbers depend on it. On a Mac it is in *Audio MIDI Setup*; ask the person to read it to you, or to let you read it.
 - Which device gives the clock on each network?
-- Is there a second road for when the computer stops?
+- Is there a second road for when the computer stops? Write it as a connection with `"spare": true`.
 
 What the person does not know goes in `questions`, as a question.
 
@@ -63,7 +65,7 @@ cd monitor && npm run topology
 
 Repeat until *To correct in the file* is gone. Put every *Question to a person* to the person. Then show the drawing (`-- --mermaid`) and ask: *is this your system? What is missing?* Go on only after a yes.
 
-The page *Topology* shows the same, with what is seen now. It is part of the running program (`node server.mjs --live --data "$(mktemp -d)"`), which listens to the network, so ask before you start it.
+The pages *Topology* and *Connections* show the same, with what is seen now. Go through *Connections* road by road: does every sound arrive where the person says it does? Then break something in the *Draft* (a device off, a cable out) and ask whether the same would happen in the hall. It is part of the running program (`node server.mjs --live --data "$(mktemp -d)"`), which listens to the network, so ask before you start it.
 
 ### 6. What to read first
 
@@ -74,10 +76,10 @@ Go through *What has to be written* together. Usually the console through which 
 In this order, and not in another:
 
 1. **The guard**: a list of what may leave, and a test that a mute, a fader and a scene cannot.
-2. **The understanding**: from recorded answers to `tell(…)`, with tests and invented names.
-3. **A pretended device** that answers on this computer.
+2. **The understanding**: from recorded answers to `tell(…)`, with tests and invented names. Tell the roads too (`from`, `to`, `mixes`, `outs`), otherwise the picture stops at this device.
+3. **A stand-in** that answers on this computer, loses a packet now and then, and counts whether anything tried to change it. `tools/stand-in-x32.mjs` is an example.
 4. **The real one**, when the person says yes, with no people in the hall. Compare every value with the screen of the console: a name, a mute, a fader, a scene. Change them by hand on the console and see that the program follows.
-5. Write in the card on which version it worked, and what was not tried.
+5. Write in the card on which version it worked, and what was not tried. Until then its state is `written`.
 
 ### 8. Give it back
 

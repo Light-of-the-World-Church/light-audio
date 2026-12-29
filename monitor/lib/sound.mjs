@@ -145,7 +145,7 @@ export function headline(A, { resting, mac, c32, r24, chain = [], present = null
   const crit = A.filter((a) => a.level === 'crit');
   if (crit.length) return { level: 'crit', headline: crit[0].title };
   if (present && present.size < 5) { // another arrangement: only what is really read may be called fine
-    const seen = chain.filter((n) => n.level === 'ok').length, n = A.filter((a) => a.level === 'warn').length; if (!seen) return { level: 'unknown', headline: 'I cannot read anything of this system yet' };
+    const bad = chain.find((n) => n.level === 'crit' && n.detail); if (bad) return { level: 'crit', headline: `${bad.title || bad.id}: ${bad.detail}` }; const seen = chain.filter((n) => n.level === 'ok').length, n = A.filter((a) => a.level === 'warn').length; if (!seen) return { level: 'unknown', headline: 'I cannot read anything of this system yet' };
     return n || seen < chain.length ? { level: 'warn', headline: n ? `${n === 1 ? 'One thing needs' : `${n} things need`} attention` : 'I see only a part of the system' } : { level: 'ok', headline: 'What I can read is fine' };
   }
   if (!mac.streams && !mac.devices && !c32 && !r24) return { level: 'unknown', headline: 'Still collecting data' };

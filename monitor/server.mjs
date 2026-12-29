@@ -43,7 +43,7 @@ import { Rest, long } from './lib/rest.mjs';
 import { RecordReminder, bandOf } from './lib/remind.mjs';
 import { Baselines, compare } from './lib/baseline.mjs';
 import { preflight, PEOPLE } from './lib/preflight.mjs';
-import { openTopology, loadCards, study, mapOf, namesOf, OURS } from './lib/topology.mjs'; import { Readers, findReaders } from './lib/readers.mjs';
+import { openTopology, loadCards, study, mapOf, namesOf, general, OURS } from './lib/topology.mjs'; import { Readers, findReaders, clean } from './lib/readers.mjs'; import { viewOf, tryOut } from './lib/roads.mjs'; import { tellsOf } from './lib/tells.mjs';
 import { site, VENDOR } from './lib/site.mjs';
 import { Versions, trial, guarded } from './lib/version.mjs';
 import { ROLES, Access, lanAddresses, sameNet, isLoopback } from './lib/access.mjs';
@@ -83,6 +83,12 @@ const clients = new Set();
 const topo = openTopology({ example: DEMO || MODE === 'replay' }), CARDS = loadCards(), PLAN = study(topo.T, CARDS), PRESENT = topo.own ? new Set(Object.keys(PLAN.fits.at)) : null, inPlace = (p) => !PRESENT || PRESENT.has(p), NAMES = topo.own ? namesOf(topo.T, PLAN.fits.at) : OURS;
 if (topo.bad) PLAN.wrong.unshift(`topology.json cannot be read: ${topo.bad}`);
 let readers = null, badReaders = [];
+// Another building: its roads are drawn from its own list and from what is known of each device now (lib/roads.mjs). null = our five devices, which have pictures of their own.
+const GEN = general(PLAN.fits, topo.own); let wires = { key: 'none', view: null, state: {}, from: '' };
+function rewire() {
+  if (!GEN) return; const d = devices(), ours = Object.fromEntries(Object.entries(tellsOf(PLAN.fits.at, known.all(now), (p) => d[p]?.s === 'old')).map(([id, s]) => [id, { ...clean({ ...s, online: true }), ...(s.old && { old: true }) }])), state = { ...ours, ...readers?.state };
+  const from = JSON.stringify(state, (k, v) => (k === 'db' || k === 'at' || k === 'say' || k === 'level' ? undefined : v)); if (from === wires.from && wires.view) return; let view; try { view = viewOf(topo.T, CARDS, state, PLAN); } catch (e) { console.error('roads:', e.message); return; } wires = { key: createHash('sha1').update(from).digest('hex').slice(0, 10), view, state, from };
+}
 const EYES = !topo.own ? PEOPLE : Array.isArray(topo.T.eyes) ? topo.T.eyes.filter((x) => typeof x === 'string').slice(0, 12) : PEOPLE.slice(1); // what a person checks by eye; the first one speaks of our crossover
 
 // ---------- think ----------
@@ -90,7 +96,8 @@ let patch = { text: 'null', key: 'none' }; // the columns and cables; screens fe
 let openAlerts = new Map(), carried = new Set();
 const acks = new Map(); // “I saw it”: who has seen a problem that is still open, so that the others know. Forgotten when the problem ends.
 // What a person called normal does not decide the headline on any screen.
-const sayFirst = (s, n) => { const left = s.alerts.filter((a) => a.verdict !== 'normal'), heavy = (L) => L.filter((a) => a.level === 'crit' || a.level === 'warn').length; Object.assign(s, headline(left, { resting: s.resting, mac: n.mac, c32: n.c32, r24: n.r24, chain: s.chain, present: PRESENT }, heavy(s.alerts) - heavy(left))); };
+const more = () => (rest.off ? [] : Object.entries(readers?.state || {}).map(([id, r]) => ({ id, level: r.level, detail: r.say }))); // the devices that a reader sees, for the first sentence
+const sayFirst = (s, n) => { const left = s.alerts.filter((a) => a.verdict !== 'normal'), heavy = (L) => L.filter((a) => a.level === 'crit' || a.level === 'warn').length; Object.assign(s, headline(left, { resting: s.resting, mac: n.mac, c32: n.c32, r24: n.r24, chain: [...s.chain, ...more()], present: PRESENT }, heavy(s.alerts) - heavy(left))); };
 function think() {
   const t = clock ? new Date(clock) : rest.off ? new Date(rest.off.at) : new Date(); if (rest.off) return thinkOff(t); lookAtChanges(t);
   const facts = [...factsOf(now.c32, 'SL32'), ...factsOf(now.r24, '24R')].filter((f) => !/:(ch\d+:(in|name)|avb\d+|project)$/.test(f.key)); // the connections are watched by lib/known.mjs, with a question
@@ -105,6 +112,7 @@ function think() {
   redraw(s); result = s; push();
 }
 function redraw(s = result) {
+  rewire();
   const seen = known.all(now), p = patchOf(seen); if (p) Object.assign(p, { dev: devices(), chg: marks(), plan: planOf({ ...seen, mac: now.mac, names: NAMES }), broken: brokenOf(s?.chain) }); shown = Object.values(p?.dev || {}).some((d) => d.s === 'old') ? withStops(traceChannels(seen.c32, seen.r24, seen.sr), seen, {}) : null; const text = JSON.stringify(p); if (text !== patch.text) patch = { text, key: p ? createHash('sha1').update(text).digest('hex').slice(0, 10) : 'none' };
 }
 // Stopped: the same judgement over the last picture. Nothing goes to the diary, nothing is learned, no new questions.
@@ -124,12 +132,12 @@ const dayKey = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2,
 let thinking = null; const thinkSoon = () => { thinking ??= setTimeout(() => { thinking = null; think(); }, 400); };
 
 const urgent = (simple = true) => [...openAlerts.values()].filter((a) => a.level === 'crit' || a.level === 'warn').map((a) => ({ id: a.id, level: a.level, title: a.title, where: a.where, hall: a.hall, simple: a.simple, steps: simple && a.simple ? [a.simple] : (a.steps || []).slice(0, 2), ...(acks.has(a.id) && { seen: acks.get(a.id) }) }));
-const brief = (p) => ({ mode: p.mode, watch: p.watch, people: EYES, recording: !!p.rec, playing: !!(METERS && !rest.off && levels.c32.read()?.mainPlaying), alerts: rest.off ? [] : urgent(), meters: p.meters, at: p.at, replay: p.replay, mics: p.mics, systems: p.systems.map(({ id, title, level, headline, chain }) => ({ id, title, level, headline, chain })) });
+const brief = (p) => ({ mode: p.mode, places: p.places, watch: p.watch, people: EYES, recording: !!p.rec, playing: !!(METERS && !rest.off && levels.c32.read()?.mainPlaying), alerts: rest.off ? [] : urgent(), meters: p.meters, at: p.at, replay: p.replay, mics: p.mics, systems: p.systems.map(({ id, title, level, headline, chain }) => ({ id, title, level, headline, chain })) });
 // Where an open microphone stops, for the page of the volunteer, which gets no levels: a broken road counts only while the 32 really hears nothing there.
 const micsNow = () => { const L = METERS && !rest.off ? levels.c32.read() : null; return now.c32.channels.filter((c) => /S\d|senn/i.test(c.name)).map(({ n, name, fader, mute }) => { const a = L?.ch[n - 1], x = result?.trace.find((t) => t.n === n)?.stops?.find((s) => !(s.link && a && !a.silent)); return { n, name, fader, mute, ...(x && { stop: x.short }) }; }); };
 function payload() {
   const brief = (m) => m && { model: m.model, firmware: m.firmware, project: m.project, scene: m.scene, params: m.params };
-  return { mode: MODE, meters: METERS, people: EYES, at: clock || rest.off?.at || Date.now(), watch: { off: rest.off }, places: PRESENT && [...PRESENT], box: METERS ? { since: box.since, error: box.error } : null, systems: result ? [shown ? { ...result, trace: shown } : result] : [], changes: known.waiting(), consoles: { c32: brief(now.c32), r24: brief(now.r24) },
+  return { mode: MODE, meters: METERS, people: EYES, at: clock || rest.off?.at || Date.now(), watch: { off: rest.off }, places: PRESENT && [...PRESENT], ...(GEN && { general: GEN, wiresKey: wires.key, there: there() }), box: METERS ? { since: box.since, error: box.error } : null, systems: result ? [{ ...result, ...(shown && { trace: shown }), ...(GEN === 'only' && { chain: Object.entries(there()).map(([id, d]) => ({ id: `t-${id}`, title: id, level: d.level, detail: d.say || (d.level === 'unknown' ? 'I do not see it' : '') })) }) }] : [], changes: known.waiting(), consoles: { c32: brief(now.c32), r24: brief(now.r24) },
     rec: recNow(), daw: dawNow(), remind: { due: unrecorded && { since: unrecorded.since, studio: unrecorded.studio }, skip: reminder.skipped() }, ears: now.r24 ? now.r24.aux.filter((a) => a.name).map(({ n, name, fader, mute }) => ({ n, name, fader, mute })) : [],
     mics: now.c32 ? micsNow() : [],
     patchKey: patch.key, guideKey: guide.key, diary: memory.recent.slice(0, 200), questions: memory.questions, issues: Object.values(memory.issues), learning: memory.progress(), wiring: wiring.list(), good: baselines.list(), replay: replay && { at: replay.i, frames: replay.frames.map((f) => ({ label: f.label, note: f.note })) } };
@@ -153,7 +161,7 @@ async function startLive() {
   if (has('pretend') && !opt('data')) throw new Error('--pretend needs its own folder: --data'); // a trial never writes in the real diary
   const from = (real) => import(DEMO ? './lib/demo.mjs' : has('pretend') && /ucnet|daw/.test(real) ? './lib/pretend.mjs' : real);
   const { ConsoleLink, listenForConsoles } = await from('./lib/ucnet.mjs'), { MacWatch } = await from('./lib/mac.mjs'), { DawLink } = await from('./lib/daw.mjs'), { readSession, sessionStamp } = await from('./lib/superrack.mjs'), { StudioWatch } = await from('./lib/studio.mjs');
-  { const found = await findReaders(); badReaders = found.bad; readers = new Readers({ devices: topo.T.devices, ids: topo.own ? PLAN.fits.more : [], hosts: Object.fromEntries(Object.entries(site.devices || {}).map(([k, d]) => [k, d?.host || null])), by: found.by, change: push, note: (id, text) => memory.note('Connection', `${id}: ${text}`) }); for (const b of badReaders) console.error(`readers/${b.file}: ${b.why}`); }
+  { const found = await findReaders(); badReaders = found.bad; readers = new Readers({ devices: topo.T.devices, ids: topo.own ? PLAN.fits.more : [], hosts: Object.fromEntries(Object.entries(site.devices || {}).map(([k, d]) => [k, d?.host || null])), by: found.by, meters: METERS, change: () => { rewire(); push(); }, note: (id, text) => memory.note('Connection', `${id}: ${text}`) }); for (const b of badReaders) console.error(`readers/${b.file}: ${b.why}`); }
   for (const id of ['r24', 'c32'].filter(inPlace)) if (known.seed(id, path.join(KB, 'snapshots'), wiring.items.at(-1))) memory.note('Connections', `${id === 'r24' ? '24R' : 'SL32'}: until I see it, I show the last saved snapshot.`);
   const keep = setInterval(() => { if (!rest.off) known.save(); }, 60000); stops.push(() => { clearInterval(keep); known.save(); }); const base = stops.length;
   memory.restore(); openAlerts = memory.openBefore(); carried = new Set(openAlerts.keys());
@@ -215,7 +223,11 @@ function remindOf(band) {
 }
 function noRecording(on, by) { if (reminder.skipped() === on) return; reminder.skip(on); unrecorded = null; memory.note('Recording', on ? `No recording today (${by}). I will not remind you, unless somebody starts a recording.` : `The reminder to record is on again (${by}).`); if (result && !rest.off) think(); else push(); }
 // Levels go to the screens twice a second and, once a second, to the black box on this Mac. The diary gets only "lost" and "found again".
-const levelsNow = () => ({ c32: levels.c32.read(), r24: levels.r24.read(), tempo: tempoNow() });
+const levelsNow = () => ({ c32: levels.c32.read(), r24: levels.r24.read(), tempo: tempoNow(), ...(GEN && { devices: levelsThere() }) });
+// what is seen of each device now, in one word: for the frames of the drawing
+const there = () => Object.fromEntries(mapOf(topo.T, PLAN, { chain: result?.chain, song: rest.off ? null : now.daw, state: readers?.state, off: !!rest.off, own: topo.own }).devices.map((d) => [d.id, { level: d.level, say: d.say }]));
+// { id: [[channel, dB], …] } for every device that tells its levels. Of our own consoles only where the page “Levels” is not drawn for them.
+function levelsThere() { const out = {}; for (const [id, s] of Object.entries(readers?.state || {})) { const L = s.level === 'unknown' ? [] : s.channels.filter((c) => c.db !== undefined).map((c) => [c.n, c.db]); if (L.length) out[id] = L; } if (GEN === 'only') for (const p of ['r24', 'c32']) { const id = PLAN.fits.at[p], L = id && levels[p].read(); if (L) out[id] = L.ch.map((c) => [c.n, c.in]); } return out; }
 function startLevels() {
   let key = 'null'; const watch = new LossWatch(), closed = new MutedWatch(), stereo = new StereoWatch();
   const a = setInterval(() => { if (!clients.size) return; const d = `event: levels\ndata: ${JSON.stringify(levelsNow())}\n\n`; for (const c of clients) if (c.role !== 'view' && c.role !== 'music') c.write(d); }, 500);
@@ -275,7 +287,7 @@ function showFrame(i) {
 }
 
 // ---------- web ----------
-const APP = ['base.css', 'app.css', 'cables.css', 'live.js', 'app.js', 'before.js', 'onair.js', 'after.js', 'system.js', 'map.js', 'card.js', 'note.js', 'draft.js', 'patch.js', 'plan.js', 'graph.js', 'manual.js', 'hold.js', 'qr.js'];
+const APP = ['base.css', 'app.css', 'cables.css', 'live.js', 'app.js', 'before.js', 'onair.js', 'after.js', 'system.js', 'map.js', 'card.js', 'note.js', 'draft.js', 'patch.js', 'plan.js', 'graph.js', 'roads.js', 'roads.css', 'manual.js', 'hold.js', 'qr.js'];
 const PAGES = { '/': 'app/index.html', '/phone': 'app/phone.html', '/ears': 'app/ears.html', '/screen': 'app/screen.html', '/pair': 'app/pair.html', ...Object.fromEntries(APP.map((f) => [`/app/${f}`, `app/${f}`])),
   ...Object.fromEntries(['app.webmanifest', 'icon-180.png', 'icon-512.png'].map((f) => [`/${f}`, `ui/${f}`])),
   // The addresses of the look before 28.12.2026. A program of that time asks for them before it accepts a newer version. Where its files are still in ui/, it still opens.
@@ -314,6 +326,7 @@ const handler = async (req, res) => {
     if (url.pathname === '/api/patch') return json(200, { key: patch.key, patch: JSON.parse(patch.text) });
     if (url.pathname === '/api/recordings') { if (studio && !studio.file) try { studio.look(); } catch {} const dirs = [...new Set([studio?.file && path.dirname(studio.file), RECORDINGS].filter(Boolean))]; return json(200, { places: dirs.map((d) => recordings(d)).filter((x) => x.total || x.folders.length).sort((a, b) => (b.takes[0]?.at || 0) - (a.takes[0]?.at || 0)), disk: disk(dirs[0]) }); } // names, sizes and times of what is recorded; nothing is opened for writing
     if (url.pathname === '/api/topology') return json(200, { own: topo.own, readers: badReaders, ...mapOf(topo.T, PLAN, { chain: result?.chain, song: rest.off ? null : now.daw, state: readers?.state, off: !!rest.off, own: topo.own }) });
+    if (url.pathname === '/api/wires') { if (GEN && !wires.view) rewire(); return json(200, { general: GEN, key: wires.key, view: wires.view }); } // the road of every sound in another building
     if (url.pathname === '/api/versions') return json(200, { rows: guide.versions(), firmware: { c32: now.c32?.firmware || null, r24: now.r24?.firmware || null } });
     if (url.pathname === '/api/history') { const q = (k) => Number(url.searchParams.get(k)), to = q('to') || Date.now(), from = q('from') || to - 600000, want = (url.searchParams.get('ch') || '').split(',').filter((k) => /^([abc]([1-9]|[12]\d|3[0-2])|[rm]1)$/.test(k)).slice(0, 12); if (!want.length || !(to > from) || to - from > 2 * 864e5) return json(400, { error: 'range' }); return json(200, box.read(from, to, want, 600)); }
     if (url.pathname === '/api/state') return json(200, forRole(me.role));
@@ -359,6 +372,7 @@ const handler = async (req, res) => {
     if (url.pathname === '/api/song') { if (rest.off && !studio?.files) try { studio?.look(); } catch {} return json(studio?.choose(Number(b.i)) ? 200 : 404, { ok: true }); } // which song is looked at; the song itself is never touched
     if (url.pathname === '/api/draft') { try { const off = Object.entries(devices()).filter(([id, d]) => d.s === 'old' && id !== 'song').map(([id]) => ({ r24: '24R', c32: 'SL32', sr: 'SuperRack' })[id]); return json(200, { ...applyDraft(known.all(now), b.changes), ...(off.length && { old: off }) }); } catch (e) { return json(400, { error: e.message }); } } // calculation only, nothing is sent anywhere
     if (url.pathname === '/api/whatif') { const seen = known.all(now), d = devices(), old = ['r24', 'c32', 'sr'].filter((k) => d[k]?.s === 'old'), list = b.preset === 'net' ? allToNetwork(seen.c32) : b.changes; try { return json(200, { ...whatIf(seen, list), changes: list, key: patch.key, old: old.map((k) => ({ id: k, at: d[k].at })) }); } catch (e) { return json(400, { error: e instanceof TypeError ? 'I cannot work out this change.' : e.message }); } } // the draft: calculation only, nothing is sent anywhere
+    if (url.pathname === '/api/try') { if (!GEN) return json(409, { error: 'This building has a draft of its own.' }); if (!wires.view) rewire(); try { return json(200, tryOut(topo.T, CARDS, wires.state, b.changes)); } catch (e) { return json(400, { error: e instanceof TypeError ? 'I cannot work out this change.' : e.message }); } } // calculation only, nothing is sent anywhere
     if (url.pathname === '/api/ack') { const a = result?.alerts.find((x) => x.id === b.id); if (!a) return json(404, { error: 'alert' }); if (!acks.has(a.id)) { const by = me.role === 'owner' ? 'Mac' : me.name; acks.set(a.id, { by, at: Date.now() }); a.seen = acks.get(a.id); memory.note('Seen', `“${a.title}” (${by})`); push(); } return json(200, { ok: true }); }
     if (url.pathname === '/api/frame' && replay) return json(showFrame(Number(b.i)) ? 200 : 404, { ok: true });
   }

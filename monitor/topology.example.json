@@ -4,7 +4,18 @@
  "devices": {
   "stage": {
    "card": "presonus-studiolive-24r",
-   "does": "the microphones come in here, the in-ear mixes and the finished sound go out from here"
+   "does": "the microphones come in here, the in-ear mixes and the finished sound go out from here",
+   "inside": [
+    {
+     "from": "analog 1-24",
+     "to": "avb 1-24"
+    },
+    {
+     "from": "avb 11-12",
+     "to": "mix Main",
+     "ch": "none"
+    }
+   ]
   },
   "mac": {
    "card": "apple-mac",
@@ -27,11 +38,18 @@
    "card": "waves-superrack-performer",
    "on": "mac",
    "does": "plugins on the voices and the instruments",
-   "device": "SR3"
+   "device": "SR3",
+   "inside": "straight"
   },
   "hall": {
    "card": "presonus-studiolive-32-series3",
-   "does": "here somebody mixes for the hall"
+   "does": "here somebody mixes for the hall",
+   "inside": [
+    {
+     "from": "usb 1-24",
+     "to": "mix Main"
+    }
+   ]
   },
   "recorder": {
    "card": "presonus-studio-one-5",
@@ -69,14 +87,16 @@
    "out": "11-12",
    "to": "stage",
    "in": "11-12",
-   "by": "avb"
+   "by": "avb",
+   "mix": "Main"
   },
   {
    "from": "stage",
    "to": "crossover",
    "out": "1-2",
    "in": "1-2",
-   "by": "analog"
+   "by": "analog",
+   "mix": "Main"
   },
   {
    "from": "crossover",

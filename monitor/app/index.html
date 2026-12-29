@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Light Audio</title>
-<link rel="stylesheet" href="/app/base.css"><link rel="stylesheet" href="/app/cables.css"><link rel="stylesheet" href="/app/app.css">
+<link rel="stylesheet" href="/app/base.css"><link rel="stylesheet" href="/app/cables.css"><link rel="stylesheet" href="/app/app.css"><link rel="stylesheet" href="/app/roads.css">
 <link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-180.png"><meta name="apple-mobile-web-app-title" content="Light&nbsp;Audio"></head><body>
 <a class="skip" href="#content">To the content</a>
 
@@ -41,6 +41,7 @@
    <p class="needs small" hidden><span>The levels move only while watching runs.</span></p>
    <div id="lvnow"><div id="lvrows" data-live></div><div id="lvgroups" class="row"></div></div><div id="lvthree" hidden><div class="lv num" id="lv" data-live></div></div>
    <div id="lvpast" hidden><div class="row lede"><select id="gch" aria-label="Channel"></select><span class="row pb-modes" id="gspan"><button data-m="10">10 min</button><button data-m="60">1 hour</button><button data-m="180">3 hours</button></span></div><div id="graph"></div></div><p class="muted small mt" id="lvnote">The numbers are approximate: the scale has not been compared with a known tone yet. Only numbers are written, not sound.</p></section>
+  <section id="rdlevels" hidden><h2>Levels</h2><p class="muted small" id="rdlvsay"></p><div id="rdlv" data-live></div></section>
   <aside class="rail"><section class="box" id="liverec"></section>
    <section class="box" id="tempobox"><h2>Tempo from the click</h2><p class="needs small" hidden><span>The click is heard only while watching runs.</span></p><div data-live><p class="tempo" id="bpm"></p><p id="beat" class="small"></p><p id="delaynow" class="small"></p></div>
     <details id="tempomore"><summary>Times and tapped delay</summary><div class="row lede"><span class="small muted">One beat of the click is</span><span class="row pb-modes"><button data-beat="1">a quarter</button><button data-beat="2">an eighth</button></span></div><table id="parts"></table><p class="muted small" id="where"></p><h3>The tapped delay next to the click</h3><table id="taps"></table><p class="muted small">It only shows. Nothing is sent to the console.</p></details></section>
@@ -64,6 +65,13 @@
 <div data-place="system" hidden><nav class="menu2" id="sysmenu" aria-label="The system"></nav>
  <div class="panes">
   <section data-view="wires"><h2 class="sr">Connections</h2>
+   <span class="row pb-modes" id="gensel" hidden><button data-g="roads" title="Every device of the building, one road at a time">All devices</button><button data-g="ours" title="The two StudioLive consoles, SuperRack and Studio One in detail">The StudioLive picture</button></span>
+   <div id="roads" hidden><div class="pb-bar rd-bar"><span class="row pb-modes" id="rdwhen"><button data-w="now">Now</button><button data-w="draft" title="What would happen if you change something. Only worked out.">Draft</button></span><span class="row pb-modes" id="rdroads" role="group" aria-label="The roads of the sound"></span><input type="search" id="rdfind" placeholder="Find: vocal, 7" aria-label="Find a sound by name or number"></div>
+    <p id="rdsay" aria-live="polite"></p>
+    <div class="rd-board"><div class="rd-main"><div id="rdpic" tabindex="0" role="group" aria-label="The road of the sounds, it slides sideways"></div>
+      <p id="rdkey" class="small muted"><svg class="rd-sign" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5"/></svg>here it begins<svg class="rd-sign" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 2h12L7 13z"/></svg>it has arrived<svg class="rd-sign stop" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10"/></svg>it stops here<i class="rd-ask">?</i>nobody has said what happens further on. A dashed line is only said, not read. A dotted one is a spare.</p>
+      <div id="rdplan" hidden><div id="rdplsay" class="pl-say" aria-live="polite"></div><div class="pb-wrap"><div class="pb-scroll" id="rdpl" tabindex="0" role="group" aria-label="Diagram of the devices, it slides sideways"></div></div></div></div>
+     <aside id="rdside" hidden aria-label="The chosen sound and the draft"></aside></div></div>
    <div class="pb-bar"><span class="row pb-modes" id="when"><button data-w="was" title="How it was connected on another day">Before</button><button data-w="now">Now</button><button data-w="draft" title="What would happen if you change something. Only worked out.">Draft</button></span>
     <div class="row" id="ptools" hidden><span class="row pb-modes" id="pmode" hidden><button data-m="service">Service</button><button data-m="studio">Studio One</button><button data-m="all">Together</button></span><input type="search" id="pfind" placeholder="Find: vocal, 7" aria-label="Find a channel by name or number" title="Lights the path of every channel with this name or number"><select id="pear" aria-label="The mix in the ears of one player" title="Who hears what: the channels that go into their IEM light up" hidden></select>
      <button id="pcard" hidden title="The levels, the path, the IEM and the recording of the chosen channel">All about the channel</button>
@@ -100,4 +108,4 @@
 <dialog id="verbox" aria-labelledby="vertitle"><h2 id="vertitle">New version</h2><p id="vernote"></p><p class="muted" id="verhow"></p><p id="verbad" role="status"></p><div class="row"><button id="vergo" class="primary">Load now</button><button class="quiet" id="verno">Later</button></div></dialog>
 <dialog id="stopbox" aria-labelledby="stoptitle"><h2 id="stoptitle">Stop watching?</h2><p>The sound and the consoles do not change. Everything stays on the screen as it is now.</p><p class="muted">While it is stopped, the diary and the levels are not written and I will not warn you about problems.</p><div class="row"><button id="stopyes" class="primary">Stop</button><button class="quiet" id="stopno">Not now</button></div></dialog>
 <script src="/app/live.js"></script><script src="/app/manual.js"></script><script src="/app/patch.js"></script><script src="/app/plan.js"></script><script src="/app/graph.js"></script><script src="/app/qr.js"></script>
-<script src="/app/app.js"></script><script src="/app/before.js"></script><script src="/app/onair.js"></script><script src="/app/after.js"></script><script src="/app/note.js"></script><script src="/app/system.js"></script><script src="/app/draft.js"></script><script src="/app/card.js"></script><script src="/app/map.js"></script><script>Live.start();</script></body></html>
+<script src="/app/app.js"></script><script src="/app/before.js"></script><script src="/app/onair.js"></script><script src="/app/after.js"></script><script src="/app/note.js"></script><script src="/app/system.js"></script><script src="/app/draft.js"></script><script src="/app/card.js"></script><script src="/app/map.js"></script><script src="/app/roads.js"></script><script>Live.start();</script></body></html>

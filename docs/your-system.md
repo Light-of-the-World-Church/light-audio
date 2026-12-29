@@ -32,7 +32,7 @@ The example is our own arrangement. Here is a small one:
   "hall":   { "end": "the people in the hall" }
  },
  "links": [
-  { "from": "desk", "to": "hall", "by": "analog" },
+  { "from": "desk", "out": "15-16", "to": "hall", "by": "analog", "mix": "Main" },
   { "from": "desk", "out": "1-32", "to": "reaper", "in": "1-32", "by": "usb" }
  ],
  "flows": [
@@ -55,6 +55,11 @@ The example is our own arrangement. Here is a small one:
 | `name` in a part, `device` in a program | how the audio device is called in Audio MIDI Setup |
 | `links` | what connects two devices, in the direction of the sound. `by` is a kind from [`links.json`](../monitor/devices/links.json); `out` and `in` are the channels at each side. |
 | `flows` | the road of each sound, device by device. One device may stand twice: with us the sound leaves the stage console and comes back to it. |
+| `inside` | what happens in a device that nothing reads yet: `"straight"` (what comes in as 5 leaves as 5), or a list such as `{ "from": "analog 1-24", "to": "usb 1-24" }` and `{ "from": "usb 1-24", "to": "mix Main" }`. The channels get the numbers of `from`; `"ch": "none"` means that the sound goes past the channels. A reader is stronger than this: it sees how the device is set now. |
+| `names` | the names of the channels in order, if nothing reads them |
+| `mix` in a connection | what leaves by it is this mix, for example `Main` |
+| `spare` in a connection | a second road, used only when the first one stops |
+| `slot` in a console | which kind of connection its card is, if it is not USB: `dante`, `madi` … |
 | `eyes` | what a person checks by eye before a service |
 | `questions` | what you do not know yet. The check repeats it until somebody answers. |
 
@@ -109,15 +114,29 @@ flowchart LR
 | Warnings | none about a device that you do not have |
 | Names and numbers of the audio devices in the Mac | from the file |
 | What you check by eye | from the file |
-| *Connections*, *Levels*, *Draft*, the tempo, the check of the tracks | **still drawn for our five devices**: StudioLive 24R, StudioLive 32, Mac, SuperRack Performer, Studio One |
+| Page **Connections** | every sound of every road, from the socket to the people: which numbers it takes in each device, where it is muted, where it stops, and where nobody knows what happens further on |
+| **Levels** | of every channel whose reader tells them. Only what is now, they are not written |
+| **Draft** | switch a device off, cut a connection, move the channels, switch on a spare road, and see who stops hearing what. Only worked out, nothing is sent |
+| The tempo, the check of the tracks, the IEM page, the levels at three points | **only for our five devices**: StudioLive 24R, StudioLive 32, Mac, SuperRack Performer, Studio One |
 
-So with other consoles you get the map, the diary and the state of every device that has a reader. The detailed pages come later, and that is the biggest work left. If you want to help with it, [say so](https://github.com/Light-of-the-World-Church/light-audio/issues) before you start.
+![Connections in a building with an X32: the recording and the stream](pictures/other-building.png)
+
+Look at it before you describe your own. This starts an invented small hall with an X32, REAPER and OBS, in which the console is only a stand-in:
+
+```bash
+cd monitor
+npm run demo:other
+```
+
+How much you see depends on what is said. With a reader: the names, the mutes, the groups and the levels as they are now. Without one, from the file alone: the roads and the numbers. Where neither says what happens inside a device, the picture says *I do not know* and does not guess. When two readers see a number that the file does not mention, the page says that too.
+
+We have compared this general picture with the detailed one of our own system: the same 32 channels reach the Main, and the same channels the same IEM mixes. With a real building that is not ours nobody has tried it yet.
 
 It runs on a Mac. On another system the demo and the map may work, but nobody has tried.
 
 ## Which devices we know something about
 
-**Tried** means that this program has read a real one, in our church, with the version in the card. **Described** means that somebody else has written how it is read: we have not tried it, and it may be different on your firmware.
+**Tried** means that this program has read a real one, in our church, with the version in the card. **A reader is written** means that it has been tried only with a stand-in, which answers as the description says: the real device may do something else. **Described** means that somebody else has written how it is read: we have not tried it, and it may be different on your firmware.
 
 | Device | State | How it is read |
 |---|---|---|
@@ -126,11 +145,11 @@ It runs on a Mac. On another system the demo and the map may work, but nobody ha
 | PreSonus StudioLive 24R | tried (firmware 2.8.2, December 2026) | UCNet, TCP 53000. The maker has not published it. [1](https://github.com/featherbear/presonus-studiolive-api) |
 | PreSonus StudioLive 32 Series III | tried (firmware 2.8.2, December 2026) | UCNet, TCP 53000. The maker has not published it. [1](https://github.com/featherbear/presonus-studiolive-api) |
 | Waves SuperRack Performer | tried (version 14.30, December 2026) | Its session file, read from a private copy. Not a published format. |
+| Behringer X32, Midas M32 | a reader is written, not tried on a real one | OSC over UDP 10023. Described in detail by Patrick-Gilles Maillot, not by the maker. In topology.json port A of AES50 is 1–48 and port B is 49–96; if the card in the console is not USB, write its kind in “slot”. [1](https://sites.google.com/site/patrickmaillot/x32) [2](https://codeblog.jonskeet.uk/2024/01/02/digimixer-protocols/) |
 | Allen & Heath Avantis | described | MIDI over TCP. The maker publishes the document. [1](https://support.allen-heath.com/hc/en-gb/articles/45146889174801-Avantis-MIDI-TCP-IP-Protocol) |
 | Allen & Heath dLive | described | MIDI over TCP. The maker publishes the document. [1](https://www.allen-heath.com/content/uploads/2023/05/dLive-MIDI-Over-TCP-Protocol-V1.9.pdf) |
 | Allen & Heath SQ | described | MIDI over TCP. The maker publishes the document. [1](https://support.allen-heath.com/hc/en-gb/articles/47793537575953-SQ-MIDI-Protocol-Firmware-V2-0-3) [2](https://www.allen-heath.com/content/uploads/2023/11/SQ-MIDI-Protocol-Issue5.pdf) |
 | Behringer WING | described | OSC over UDP, and a faster protocol of its own. Described by Patrick-Gilles Maillot. [1](https://sites.google.com/site/patrickmaillot/wing) |
-| Behringer X32, Midas M32 | described | OSC over UDP. Described in detail by Patrick-Gilles Maillot, not by the maker. [1](https://sites.google.com/site/patrickmaillot/x32) [2](https://codeblog.jonskeet.uk/2024/01/02/digimixer-protocols/) |
 | OBS Studio | described | A WebSocket of its own, part of OBS from version 28. The project publishes the document. [1](https://github.com/obsproject/obs-websocket) |
 | ProPresenter | described | A network API of its own. The maker publishes the document. [1](https://openapi.propresenter.com/) |
 | REAPER | described | OSC and a web page of its own, both switched on in its preferences. [1](https://www.reaper.fm/sdk/osc/osc.php) |
@@ -154,7 +173,7 @@ It runs on a Mac. On another system the demo and the map may work, but nobody ha
 | Waves SoundGrid | nobody knows yet | We know of no open description. What is patched can perhaps be read from the session of the Waves program. |
 | Analogue cable | cannot be asked | Nobody can ask a cable. The program sees only what leaves one device and what enters the next. |
 
-What the file cannot say yet: a second road that is used only when the first one stops, and what happens inside a console between its layers.
+What the file cannot say yet: one mix that goes into another inside a console. A reader can say it.
 
 Your device is not here? [A card](../monitor/devices/README.md) is one small file. Copy one of the same kind, change it, and [send it to us](../CONTRIBUTING.md#add-your-device).
 

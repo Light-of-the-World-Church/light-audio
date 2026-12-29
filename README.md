@@ -22,9 +22,9 @@ It does not mix, and it does not replace the person who listens.
 
 Two halves, and it is good to know which one you are looking at.
 
-**The general half** works from a description of *your* system: which devices there are, how many layers are inside each, what connects them, by which road each sound goes. You write it in one file, and the page *Topology* draws it, says what stops with what, and shows what can be read. [Your sound system, not ours](docs/your-system.md).
+**The general half** works from a description of *your* system: which devices there are, how many layers are inside each, what connects them, by which road each sound goes. You write it in one file, and the program draws it: *Topology* says what stops with what, *Connections* follows every sound from the socket to the people, and *Draft* shows what would be lost if you change something. [Your sound system, not ours](docs/your-system.md).
 
-**The detailed half** (every cable, the levels at three points, the draft, the check of the recording) was drawn for our five devices:
+**The detailed half** (the levels at three points and over time, the IEM page, the tempo, the check of the recording) was drawn for our five devices:
 
 ```
 microphones → StudioLive 24R (stage) → AVB → Mac: SuperRack Performer
@@ -33,7 +33,7 @@ and on the Mac also Studio One, which records
 ```
 
 - **You have something close to this:** most of it will work for you.
-- **You have other consoles, Dante, SoundGrid, another recording program:** you begin with the map. For each device somebody has to write a small *reader*. We have collected [what is known about the usual ones](docs/your-system.md#which-devices-we-know-something-about), but **we have tried only our own**. Everything else has to be tested on a real device, by somebody who has one.
+- **You have other consoles, Dante, SoundGrid, another recording program:** you begin with the map; `npm run demo:other` shows how it looks in a hall with an X32. For each device somebody has to write a small *reader*. We have collected [what is known about the usual ones](docs/your-system.md#which-devices-we-know-something-about), but **we have tried only our own**. Everything else has to be tested on a real device, by somebody who has one.
 - **You do not know where to begin:** [an AI assistant can lead you](docs/adapt-with-ai.md) through the inputs, the outputs, the layers and the connections, one question at a time.
 
 If you make it work with your devices, please send it back as a pull request, so that the next church does not begin from nothing.

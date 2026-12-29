@@ -1,0 +1,117 @@
+{
+ "about": "An invented small hall: one X32, one Mac that records and sends the stream. For looking and for trying: node tools/demo-other.mjs",
+ "name": "Small hall",
+ "devices": {
+  "desk": {
+   "card": "behringer-x32-midas-m32",
+   "does": "mixes for the hall and for the ears"
+  },
+  "mac": {
+   "card": "apple-mac",
+   "joined": [
+    {
+     "by": "usb",
+     "name": "X-USB",
+     "in": 32,
+     "out": 32
+    }
+   ]
+  },
+  "reaper": {
+   "card": "cockos-reaper",
+   "on": "mac",
+   "does": "records every channel on its own track"
+  },
+  "obs": {
+   "card": "obs-studio",
+   "on": "mac",
+   "does": "the picture and the sound for the people at home"
+  },
+  "hall": {
+   "end": "the people in the hall"
+  },
+  "ears": {
+   "end": "the musicians, in their ears"
+  },
+  "home": {
+   "end": "the people at home"
+  }
+ },
+ "links": [
+  {
+   "from": "desk",
+   "out": "15-16",
+   "to": "hall",
+   "by": "analog",
+   "mix": "Main"
+  },
+  {
+   "from": "desk",
+   "out": "1-4",
+   "to": "ears",
+   "by": "analog"
+  },
+  {
+   "from": "desk",
+   "out": "1-16",
+   "to": "reaper",
+   "in": "1-16",
+   "by": "usb"
+  },
+  {
+   "from": "desk",
+   "out": "31-32",
+   "to": "obs",
+   "in": "31-32",
+   "by": "usb",
+   "mix": "Main"
+  },
+  {
+   "from": "desk",
+   "to": "obs",
+   "by": "analog",
+   "mix": "Main",
+   "spare": true
+  },
+  {
+   "from": "obs",
+   "to": "home",
+   "by": "internet"
+  }
+ ],
+ "flows": [
+  {
+   "what": "voices and instruments",
+   "goes": [
+    "desk",
+    "hall"
+   ]
+  },
+  {
+   "what": "in-ear mixes",
+   "goes": [
+    "desk",
+    "ears"
+   ]
+  },
+  {
+   "what": "recording",
+   "goes": [
+    "desk",
+    "reaper"
+   ]
+  },
+  {
+   "what": "the stream",
+   "goes": [
+    "desk",
+    "obs",
+    "home"
+   ]
+  }
+ ],
+ "eyes": [
+  "The batteries of the microphones are new.",
+  "The amplifiers go on last."
+ ]
+}

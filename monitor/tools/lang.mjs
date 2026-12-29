@@ -74,13 +74,15 @@ export function translate(file, src, dict, used) {
   return range(0, src.length);
 }
 // What is wrong with a dictionary: an entry that no text uses any more, a text that repeats a translated one with another number of holes, and a sentence with no translation.
-const CODE = (k) => !/[A-Za-z]{2}/.test(k) || !/[ .,:!?…]/.test(k.trim()) && !/^[A-Z][a-z]+$/.test(k) || /^\.{0,2}\/|^node:|charset=|^\(|^:|^[\w.{}/-]+\.\w{2,4}$|[?&]\w+=|[<>=;{}\\[\]|]{2}|=>|\b(?:const|px|var\(|flex|solid|function)\b|^[\w.#\-[\]=" *:>,()]*[.#[>=][\w.#\-[\]=" *:>,()]*$/.test(k);
+// A sentence is never code, even when it has only letters, spaces and a full stop, like a CSS selector.
+const SENTENCE = (k) => /^\s*[A-Z“][\w’'“”-]*(?: [\w“”‘’'(),:;/–-]+)+[.?!…](?:\s|$)/.test(k) && !/[{}=<>]/.test(k.replace(/\{\d+\}/g, ''));
+const CODE = (k) => !SENTENCE(k) && (!/[A-Za-z]{2}/.test(k) || !/[ .,:!?…]/.test(k.trim()) && !/^[A-Z][a-z]+$/.test(k) || /^\.{0,2}\/|^node:|charset=|^\(|^:|^[\w.{}/-]+\.\w{2,4}$|[?&]\w+=|[<>=;{}\\[\]|]{2}|=>|\b(?:const|px|var\(|flex|solid|function)\b|^[\w.#\-[\]=" *:>,()]*[.#[>=][\w.#\-[\]=" *:>,()]*$/.test(k));
 // The rules in another language: the same rules in the same order, for the same warnings and with the same pages.
 const WHOLE = 'guide.md', lines = (t) => t.slice(t.indexOf('\n## ')).split('\n').filter((l) => l.trim());
 export function sameRules(en, other) { const A = lines(en), B = lines(other), kind = (l) => /^(#+|\d+\.|\*\*)/.exec(l)?.[1] || ''; if (A.length !== B.length) return [`${A.length} lines in English, ${B.length} in the translation`]; return A.flatMap((a, i) => { const b = B[i], v = (l) => l.replace(/^\*\*[^*]+\*\* ?/, ''), nums = (l) => (l.match(/\d+/g) || []).join(); return kind(a) !== kind(b) || (/^\*\*Sign:/.test(a) && v(a) !== v(b)) || (/^\*\*Page:/.test(a) && nums(a) !== nums(b)) ? [b.slice(0, 120)] : []; }); }
 export function check(code) {
   const dict = dictionary(code), same = new Set(dict['='] || []), used = new Set(), left = [], bare = [], holes = [], n = (t) => (t.match(/\{\d+\}/g) || []).sort().join();
-  for (const f of FILES) { const src = fs.readFileSync(path.join(HERE, f), 'utf8'); translate(f, src, dict, used); if (/^(?:lib|app)\/|^server/.test(f)) for (const p of named(f, src)) if (p.kind !== 'regex' && p.kind !== 'name' && !Object.hasOwn(dict[f] || {}, p.k) && !CODE(p.k) && !same.has(p.k)) bare.push(`${f}: ${p.k.slice(0, 120)}`); }
+  for (const f of FILES) { const src = fs.readFileSync(path.join(HERE, f), 'utf8'); translate(f, src, dict, used); if (/^(?:lib|app|readers)\/|^server/.test(f)) for (const p of named(f, src)) if (p.kind !== 'regex' && p.kind !== 'name' && !Object.hasOwn(dict[f] || {}, p.k) && !CODE(p.k) && !same.has(p.k)) bare.push(`${f}: ${p.k.slice(0, 120)}`); }
   for (const [f, d] of Object.entries(dict)) if (f !== '=') for (const [k, t] of Object.entries(d)) { if (!used.has(`${f}|${k}`)) left.push(`${f}: ${k.slice(0, 120)}`); if (k[0] !== '/' && n(k) !== n(t)) holes.push(`${f}: ${k.slice(0, 120)}`); }
   const whole = path.join(HERE, 'lang', `${code}.${WHOLE}`), rules = fs.existsSync(whole) ? sameRules(fs.readFileSync(path.join(HERE, WHOLE), 'utf8'), fs.readFileSync(whole, 'utf8')) : [`there is no lang/${code}.${WHOLE}`];
   return { left, bare, holes, rules };

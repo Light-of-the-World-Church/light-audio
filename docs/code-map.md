@@ -42,6 +42,9 @@ consoles, macOS, SuperRack, Studio One
 | `mac.mjs` | what macOS says about AVB, devices, programs and the disk |
 | `superrack.mjs` | the session of SuperRack Performer, from a copy |
 | `studio.mjs`, `daw.mjs` | the saved song of Studio One; what Studio One says it is doing now (with a guard of its own) |
+| `roads.mjs` | the road of every sound in any building, from the description and from what the readers tell; the draft over it; what both sides use but the file does not mention |
+| `tells.mjs` | says what the program knows about its own five devices in the words of a reader, so that they stand on the same roads |
+| `osc.mjs` | questions over OSC, with the guard: a value never leaves, except the few allowed words |
 | `readers.mjs` | runs the readers from `readers/`, cleans what they say, and survives one that breaks |
 | `site.mjs` | `site.json`, and where the two outside libraries are |
 
@@ -77,7 +80,8 @@ consoles, macOS, SuperRack, Studio One
 | `index.html`, `app.js`, `app.css` | the frame, the four places, search, settings |
 | `before.js`, `onair.js`, `after.js`, `system.js` | one for each place |
 | `map.js` | *Topology*: drawn only from the description, so it is the same for any system |
-| `patch.js`, `plan.js`, `cables.css`, `draft.js` | the connections and the draft |
+| `patch.js`, `plan.js`, `cables.css`, `draft.js` | the connections and the draft of our five devices |
+| `roads.js`, `roads.css` | *Connections*, *Levels* and *Draft* of a building with other devices |
 | `card.js`, `graph.js`, `manual.js`, `note.js` | the sheets: a channel, its levels back in time, a manual, a note |
 | `phone.html`, `ears.html`, `screen.html`, `pair.html` | the pages for a volunteer, a musician, a screen on the wall, and the code |
 | `live.js`, `base.css`, `qr.js`, `hold.js` | used by several pages |
@@ -87,6 +91,8 @@ consoles, macOS, SuperRack, Studio One
 | File | What it does |
 |---|---|
 | `topology.mjs` | reads a description and says what follows from it, in words, as a drawing or for a program; prints the table of the cards |
+| `demo-other.mjs` | the program in an invented hall with other devices (`npm run demo:other`) |
+| `stand-in-x32.mjs` | answers like an X32, as its description says, and counts whether somebody tried to change it |
 | `lang.mjs` | makes a copy in another language, and checks the dictionary |
 | `release.mjs` | tests the folder and offers it as a new version |
 | `build-app.sh`, `app.m`, `latency.c` | the window for the Mac, and the small program that asks macOS for the delay |
@@ -124,6 +130,7 @@ node server.mjs --demo | --live | --replay
 | `/`, `/phone`, `/ears`, `/screen`, `/pair` | the pages |
 | `/api/state`, `/api/events` | everything about now; the same as a stream |
 | `/api/patch`, `/api/was`, `/api/whatif` | the connections now, before, and in the draft |
+| `/api/wires`, `/api/try` | the roads in a building with other devices, and the draft over them |
 | `/api/topology` | the description, with what is seen of each device now |
 | `/api/card`, `/api/history`, `/api/day`, `/api/days` | a channel, its levels, a day |
 | `/api/preflight`, `/api/good`, `/api/since` | the check, *Now everything works*, what changed |

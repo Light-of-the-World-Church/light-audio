@@ -9,6 +9,7 @@
   },
   "scripts": {
     "demo": "node --disable-warning=ExperimentalWarning server.mjs --demo",
+    "demo:other": "node --disable-warning=ExperimentalWarning tools/demo-other.mjs",
     "start": "node --disable-warning=ExperimentalWarning server.mjs --live --meters",
     "test": "node --disable-warning=ExperimentalWarning --test test.mjs test-new.mjs",
     "lang": "node tools/lang.mjs check",

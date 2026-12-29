@@ -1,7 +1,7 @@
 {
  "name": "Behringer X32, Midas M32",
  "kind": "console",
- "status": "described",
+ "status": "written",
  "layers": [
   "sockets, AES50 and card",
   "input channels",
@@ -10,8 +10,12 @@
   "outputs"
  ],
  "channels": 32,
- "way": "OSC over UDP. Described in detail by Patrick-Gilles Maillot, not by the maker.",
- "careful": "The same messages that read can also change. A guard comes first: only questions, never a value.",
+ "way": "OSC over UDP 10023. Described in detail by Patrick-Gilles Maillot, not by the maker. In topology.json port A of AES50 is 1–48 and port B is 49–96; if the card in the console is not USB, write its kind in “slot”.",
+ "reader": [
+  "readers/behringer-x32.mjs",
+  "lib/osc.mjs"
+ ],
+ "careful": "The same address that reads can also change, when a value stands behind it. So nothing with a value ever leaves.",
  "source": [
   "https://sites.google.com/site/patrickmaillot/x32",
   "https://codeblog.jonskeet.uk/2024/01/02/digimixer-protocols/"
