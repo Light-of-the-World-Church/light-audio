@@ -42,6 +42,7 @@ import { Rest, long } from './lib/rest.mjs';
 import { RecordReminder, bandOf } from './lib/remind.mjs';
 import { Baselines, compare } from './lib/baseline.mjs';
 import { preflight, PEOPLE } from './lib/preflight.mjs';
+import { site } from './lib/site.mjs';
 import { Versions, trial, guarded } from './lib/version.mjs';
 import { ROLES, Access, lanAddresses, sameNet, isLoopback } from './lib/access.mjs';
 
@@ -60,7 +61,7 @@ const baselines = new Baselines(path.join(DATA, 'good'));
 const LOCAL = path.join(os.homedir(), '.local/share/audiosystem');
 const LAN = has('lan'); const access = new Access(opt('access', path.join(LOCAL, 'monitor-access.json')));
 const CROSSOVER = opt('venu', null);
-const RECORDINGS = '/Users/Shared/Recordings'; // read-only: only file times are looked at
+const RECORDINGS = site.recordings; // read-only: only file times are looked at
 const wiring = new WiringLog(path.join(DATA, 'wiring'));
 let sections = loadSections(KB); const guide = new Guide(KB); // the living guide: library/guide.md and the manuals
 const known = new Known(path.join(opt('data') || MODE !== 'live' ? DATA : LOCAL, 'last-seen.json'), DATA); // the last state is saved often, so on this Mac and not in Dropbox
@@ -161,7 +162,7 @@ async function startLive() {
   else watchAll();
   function watchAll() {
   if (METERS) startLevels();
-  for (const [id, label, host] of [['c32', '32-ката', '192.168.20.52'], ['r24', '24R', null]]) {
+  for (const [id, label, host] of [['c32', '32-ката', site.consoles?.c32 || null], ['r24', '24R', site.consoles?.r24 || null]]) {
     const link = links[id] = new ConsoleLink({ id, host, meters: METERS });
     link.on('levels', (g) => { levels[id].add(g); box.add(id, g); if (id === 'r24' && tempo.channel) tempo.click.add(g[0]?.[tempo.channel.n - 1] || 0); });
     const model = () => { flats[id] = link.online ? link.flat : null; now[id] = link.online ? consoleModel(link.flat, id) : null; tempoWiring(); thinkSoon(); };
@@ -259,7 +260,7 @@ function startReplay() {
 }
 function showFrame(i) {
   const f = replay.frames[i]; if (!f) return false;
-  const load = (file, id) => { flats[id] = file ? dropPrivate(flatten(JSON.parse(fs.readFileSync(path.join(KB, 'snapshots', file), 'utf8')).state.internal)) : null; return consoleModel(flats[id], id); };
+  const load = (file, id) => { flats[id] = file ? dropPrivate(flatten(JSON.parse(fs.readFileSync(path.join(HERE, 'replay/snapshots', file), 'utf8')).state.internal)) : null; return consoleModel(flats[id], id); };
   replay.i = i; clock = Date.parse(f.time); now.c32 = load(f.c32, 'c32') || null; now.r24 = load(f.r24, 'r24') || null; now.mac = f.mac || {}; now.sr = f.sr === false ? null : replay.superrack; think(); return true;
 }
 

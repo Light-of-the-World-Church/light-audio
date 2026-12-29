@@ -11,9 +11,10 @@ import { allowed, guardedClient } from './lib/ucnet.mjs';
 import { Memory } from './lib/memory.mjs';
 import { LevelTracker, flowOf, db } from './lib/levels.mjs';
 
+import { site } from './lib/site.mjs'; site.avb = { '000A92FFFE000024': 'r24', '000A92FFFE000032': 'c32', AAAAAAAAAAAA0000: 'mac' }; // the numbers of the invented consoles, whatever site.json says
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const R = JSON.parse(fs.readFileSync(path.join(HERE, 'replay/incident-2026-12-22.json'), 'utf8'));
-const load = (f, id) => f && consoleModel(dropPrivate(flatten(JSON.parse(fs.readFileSync(path.join(HERE, '../snapshots', f), 'utf8')).state.internal)), id);
+const load = (f, id) => f && consoleModel(dropPrivate(flatten(JSON.parse(fs.readFileSync(path.join(HERE, 'replay/snapshots', f), 'utf8')).state.internal)), id);
 const frame = (i) => { const f = R.frames[i]; return { c32: load(f.c32, 'c32') || null, r24: load(f.r24, 'r24') || null, mac: f.mac, sr: f.sr === false ? null : R.superrack }; };
 const pkt = (code, body = '') => Buffer.concat([Buffer.from('UC\0\x01\0\0' + code, 'latin1'), Buffer.alloc(4), Buffer.from(body, 'latin1')]);
 
@@ -28,7 +29,7 @@ test('guard: the library\'s own mute, fader and scene calls are stopped before t
   assert.deepEqual([blocked, wrote], [['PV', 'JM'], 0]); c.conn.destroy();
 });
 test('no secrets or account names in the model', () => {
-  const flat = dropPrivate(flatten(JSON.parse(fs.readFileSync(path.join(HERE, '../snapshots', R.frames[3].c32), 'utf8')).state.internal));
+  const flat = dropPrivate(flatten(JSON.parse(fs.readFileSync(path.join(HERE, 'replay/snapshots', R.frames[3].c32), 'utf8')).state.internal));
   assert.equal([...flat.keys()].some((k) => /access_code|registered_user|passw|^permissions|^users/i.test(k)), false);
 });
 test('19:15: the AVB failure is urgent, from the log alone', () => { const s = assess(frame(0)); assert.equal(s.level, 'crit'); assert.ok(s.alerts.some((a) => a.id === 'avb-errors')); });
@@ -114,7 +115,7 @@ test('check before a service: says "ready" only for what it sees', () => {
   assert.equal(delayMs({ delay: { fixed: 301, rate: 48000 } }, { buffer: 128 }), 11.6); assert.equal(delayMs({}, { buffer: 128 }), null);
 });
 test('what changed: a baseline finds a changed source and mute, and says when it can not compare', () => {
-  const load = (x) => dropPrivate(flatten(JSON.parse(fs.readFileSync(path.join(HERE, '..', 'snapshots', x), 'utf8')).state.internal)); const fr = R.frames.at(-1); const c32 = load(fr.c32), r24 = load(fr.r24);
+  const load = (x) => dropPrivate(flatten(JSON.parse(fs.readFileSync(path.join(HERE, 'replay/snapshots', x), 'utf8')).state.internal)); const fr = R.frames.at(-1); const c32 = load(fr.c32), r24 = load(fr.r24);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-')); const B = new Baselines(dir); assert.equal(B.save({ c32: null, r24: null }), null); const id = B.save({ c32, r24 }); assert.equal(B.list()[0].id, id); assert.equal(B.read('../../etc/passwd'), null);
   assert.deepEqual(compare(B.read(id), { c32, r24 }).changes, []); const c2 = new Map(c32); const m = c2.get('line/ch1/mute'); c2.set('line/ch1/mute', { ...m, value: m.value ? 0 : 1 });
   const d = compare(B.read(id), { c32: c2, r24: null }); assert.equal(d.changes.length, 1); assert.equal(d.changes[0].kind, 'mute'); assert.deepEqual(d.missing, ['24R']); fs.rmSync(dir, { recursive: true });
@@ -353,7 +354,7 @@ test('known: another scene with the same connections is only noted, with other c
 });
 test('known: a device that is off keeps its last picture, also after a restart, and a snapshot can stand in for it', () => {
   const { d, k } = fresh(), f = frame(3); k.see('r24', f.r24, 5); k.save(); const n = new Known(path.join(d, 'last.json'), d), all = n.all({ c32: f.c32, r24: null, sr: { error: 'x' }, song: null }); assert.deepEqual(all.r24, JSON.parse(JSON.stringify(f.r24))); assert.ok(patchOf(all).cols[1].groups[0].rows.length);
-  const e = fresh(); assert.equal(e.k.seed('r24', path.join(HERE, '../snapshots')), true); assert.equal(e.k.last.r24.model.channels.length, 32); assert.equal(e.k.seed('r24', path.join(HERE, '../snapshots')), false); e.k.see('r24', f.r24, 9); assert.deepEqual(differ('r24', wiresOf('r24', e.k.last.r24.model), wiresOf('r24', f.r24), f.r24), []); for (const x of [d, e.d]) fs.rmSync(x, { recursive: true });
+  const e = fresh(); assert.equal(e.k.seed('r24', path.join(HERE, 'replay/snapshots')), true); assert.equal(e.k.last.r24.model.channels.length, 32); assert.equal(e.k.seed('r24', path.join(HERE, 'replay/snapshots')), false); e.k.see('r24', f.r24, 9); assert.deepEqual(differ('r24', wiresOf('r24', e.k.last.r24.model), wiresOf('r24', f.r24), f.r24), []); for (const x of [d, e.d]) fs.rmSync(x, { recursive: true });
 });
 
 import { Guide, parse, pages, matches, BOOKS, WEB, helpFile, helpPage, topics, table } from './lib/guide.mjs';

@@ -1,6 +1,7 @@
 // mac.mjs: what macOS itself says about the audio path. Reads only; every command runs at background priority.
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
+import { site, whoSends } from './site.mjs';
 
 const run = (cmd, args, ms = 8000) => new Promise((resolve) => {
   execFile('/usr/sbin/taskpolicy', ['-b', cmd, ...args], { timeout: ms, maxBuffer: 32e6 }, (err, out) => resolve(err && !out ? null : String(out)));
@@ -14,8 +15,7 @@ export async function avbStreams() {
   return ids.map((id, i) => ({ id, streaming: on[i] === true, ...senderOf(id) })).sort((a, b) => (a.from === b.from ? a.send - b.send : 0));
 }
 // The number of a stream = the address of the sender (12 digits) and which of its groups of 8 it is, counted from 0. Seen on 2026-12-24.
-const SENDER = { '000a92000024': 'r24', '000a92000032': 'c32' };
-export function senderOf(id) { const from = SENDER[id.slice(0, 12)]; return from ? { from, send: parseInt(id.slice(12), 16) + 1 } : {}; }
+export function senderOf(id) { const from = whoSends(id.slice(0, 12)); return from ? { from, send: parseInt(id.slice(12), 16) + 1 } : {}; }
 // How macOS joins several devices into one (Audio MIDI Setup): SR3, StudioOne Inputs. From its own settings file, read only.
 export function joinedOf(settings) {
   return Object.entries(settings || {}).filter(([k, v]) => k.startsWith('MetaDevice.') && Array.isArray(v?.subdevices)).map(([, v]) => ({ name: v.name, clock: v.master || null, parts: v.subdevices.map((p) => ({ name: p.name, uid: p.uid, in: p['channels-in'] || 0, out: p['channels-out'] || 0, drift: !!p.drift })) }));
@@ -54,7 +54,7 @@ export class MacWatch {
     const every = (sec, fn) => { let busy = false; const tick = async () => { if (busy) return; busy = true; try { await fn(); this.data.at = Date.now(); this.onUpdate(this.data); } catch {} busy = false; }; tick(); this.timers.push(setInterval(tick, sec * 1000)); };
     every(5, async () => { this.data.streams = await avbStreams(); });
     every(20, async () => { this.data.procs = await processes(); });
-    every(60, async () => { this.data.avbErrors = await avbErrors(); this.data.disk = disk('/'); });
+    every(60, async () => { this.data.avbErrors = await avbErrors(); this.data.disk = disk(site.disk || '/'); });
     every(60, async () => { this.data.devices = await audioDevices(); this.data.aggs = await joinedDevices(); });
     if (this.crossover) every(60, async () => { this.data.crossover = await answersPing(this.crossover); });
     if (this.recordings) every(15, async () => { this.looks = (this.looks ?? -1) + 1; if (this.looks % 4 && !this.eager) return; const files = this.data.procs?.studioOne == null ? [] : await filesGrowing(this.recordings); this.data.writing = files ? files.length : null; if (files) this.data.takes = { at: Date.now(), files }; });

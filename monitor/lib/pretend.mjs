@@ -2,7 +2,7 @@
 // Used only with --pretend, which needs its own --data folder. Opens no connection at all.
 import { EventEmitter } from 'node:events'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { flatten, dropPrivate } from './state.mjs';
-const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../snapshots'), NAME = { c32: /^studiolive32_.*\.json$/, r24: /^studiolive24r_.*\.json$/ };
+const HERE = path.dirname(fileURLToPath(import.meta.url)), dated = (d) => { try { return fs.readdirSync(d).some((f) => /^\d{4}-/.test(f)); } catch { return false; } }, DIR = [path.join(HERE, '../../snapshots'), path.join(HERE, '../replay/snapshots')].find(dated), NAME = { c32: /^studiolive32_.*\.json$/, r24: /^studiolive24r_.*\.json$/ };
 const last = (id) => fs.readdirSync(DIR).filter((d) => /^\d{4}-/.test(d)).flatMap((d) => fs.readdirSync(path.join(DIR, d)).filter((f) => NAME[id].test(f)).map((f) => path.join(DIR, d, f))).sort().at(-1);
 const PLAY = process.argv[process.argv.indexOf('--data') + 1] || '';
 export let made = 0;

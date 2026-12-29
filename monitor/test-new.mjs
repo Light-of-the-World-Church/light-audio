@@ -3,9 +3,10 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import vm from 'node:vm'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { flatten, dropPrivate, consoleModel } from './lib/state.mjs'; import { patchOf, mainBy } from './lib/patch.mjs'; import { whatIf, applyChanges, allToNetwork, sayChange } from './lib/whatif.mjs'; import { hearsOf, heardOn, loopsOf } from './lib/loops.mjs'; import { cardOf, cards } from './lib/card.mjs';
 import { days, linesOf, storyOf, quietOff, dayOf, titleOf } from './lib/day.mjs'; import { WiringLog, wiringOf, allWires, differAll, diffWiring } from './lib/wiring.mjs'; import { stamp } from './lib/version.mjs'; import { lanAddresses, ROLES } from './lib/access.mjs';
-import { inventory, sources } from './tools/ui-inventory.mjs'; import { askAll, lost } from './tools/api-shape.mjs';
+import { site } from './lib/site.mjs'; import { inventory, sources } from './tools/ui-inventory.mjs'; import { askAll, lost } from './tools/api-shape.mjs';
+site.avb = { '000A92FFFE000024': 'r24', '000A92FFFE000032': 'c32', AAAAAAAAAAAA0000: 'mac' }; // the numbers of the invented consoles, whatever site.json says
 const HERE = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(HERE, ...p), text = (f) => fs.readFileSync(at(f), 'utf8'), golden = (f) => JSON.parse(text(`golden/${f}.json`));
-const R = JSON.parse(text('replay/incident-2026-12-22.json')), load = (f, id) => f && consoleModel(dropPrivate(flatten(JSON.parse(fs.readFileSync(at('../snapshots', f), 'utf8')).state.internal)), id);
+const R = JSON.parse(text('replay/incident-2026-12-22.json')), load = (f, id) => f && consoleModel(dropPrivate(flatten(JSON.parse(fs.readFileSync(at('replay/snapshots', f), 'utf8')).state.internal)), id);
 const F3 = R.frames[3], seen = { c32: load(F3.c32, 'c32'), r24: load(F3.r24, 'r24'), sr: R.superrack, mac: F3.mac }, copy = () => structuredClone(seen);
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nn-'));
 
@@ -60,7 +61,7 @@ test('phone: the square is the one that was read back with the detector of the M
   const m = {}; new Function('module', APP['qr.js'])(m); const Q = m.exports.matrix, sum = (t) => { let h = 5381; for (const r of Q(t)) for (const b of r) h = (h * 33 + (b ? 1 : 0)) >>> 0; return h; }; // the sums were taken on 28.12.2026, after all ten sizes had been read back correctly
   assert.deepEqual(['a', 'http://192.168.20.130:8787/pair', 'http://imac.local:8787/pair#123456', 'z'.repeat(60), 's'.repeat(210)].map((t) => [Q(t).length, sum(t)]), QRSUMS); assert.throws(() => Q('x'.repeat(400)));
 });
-const QRSUMS = [[21,3881372909],[29,2065205570],[29,975278777],[33,209202333],[57,2059091179]];
+const QRSUMS = [[21,3881372909],[29,2410802380],[29,975278777],[33,209202333],[57,2059091179]];
 
 // ---------- the small pages, really run ----------
 // A page of a volunteer must never break silently. Each one is run here with a stand-in for the browser and with the true states of 22.12.

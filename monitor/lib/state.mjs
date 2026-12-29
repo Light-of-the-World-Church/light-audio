@@ -1,5 +1,6 @@
 // state.mjs: turn a console's raw parameter tree into a small readable model.
 // Works the same for a saved snapshot and for a live connection (both give a flat Map path -> value).
+import { whoIs } from './site.mjs';
 
 export function flatten(node, prefix = '', out = new Map()) {
   for (const [k, v] of Object.entries(node?.children || {})) {
@@ -30,10 +31,9 @@ const patch = (flat, path) => { const v = real(flat, path); return v === undefin
 
 // AVB comes in eight groups of 8. For each the console keeps a list of choices and which one is taken: "StudioLive 24R:Send 9-16", or, while the other is off,
 // its address and the group counted from 0: "0x000A92FFFE000024:1 (offline)". null = the list is not known now (see ucnet.mjs). who '' = nothing is chosen.
-const WHO = { '000A92FFFE000024': 'r24', '000A92FFFE000032': 'c32', AAAAAAAAAAAA0000: 'mac' };
 export function heardFrom(e) {
   const list = e?.strings, at = list?.length > 1 && typeof e.value === 'number' ? e.value * (list.length - 1) : NaN, text = Math.abs(at - Math.round(at)) < 0.01 ? list[Math.round(at)] : undefined; if (typeof text !== 'string') return null; if (/^none$/i.test(text)) return { who: '', send: 0 };
-  const off = /^0x([0-9A-F]{16}):(\d+)/i.exec(text); if (off) return { who: WHO[off[1].toUpperCase()] || off[1], send: +off[2] + 1 }; const on = /^(.*):\s*Send (\d+)-\d+$/i.exec(text); if (!on) return { who: text, send: 1 };
+  const off = /^0x([0-9A-F]{16}):(\d+)/i.exec(text); if (off) return { who: whoIs(off[1]) || off[1], send: +off[2] + 1 }; const on = /^(.*):\s*Send (\d+)-\d+$/i.exec(text); if (!on) return { who: text, send: 1 };
   return { who: /24R/.test(on[1]) ? 'r24' : /StudioLive 32/.test(on[1]) ? 'c32' : on[1], send: (+on[2] + 7) / 8 };
 }
 export const SOURCES = ['analog', 'avb', 'usb', 'sd'];

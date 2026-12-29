@@ -12,6 +12,8 @@ node_modules/
 /journal.md
 /open-questions.md
 /SKILL.md
+# One building: addresses, folders, hardware numbers. The form is in site.example.json.
+/site.json
 /monitor-data
 /data*/
 *.log
