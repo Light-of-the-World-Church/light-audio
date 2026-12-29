@@ -1,0 +1,28 @@
+# Every change is checked on a Mac at GitHub, the same tests as at home. No device is needed and nothing leaves the machine.
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: monitor
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - run: npm ci --omit=optional --ignore-scripts
+      - run: npm run lang
+      - name: The program in English
+        run: npm test
+      - name: The Bulgarian copy
+        run: |
+          node tools/lang.mjs bg "$RUNNER_TEMP/bg/monitor"
+          cp -R node_modules "$RUNNER_TEMP/bg/monitor/"
+          cd "$RUNNER_TEMP/bg/monitor" && npm test
