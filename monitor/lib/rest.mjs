@@ -13,4 +13,4 @@ export class Rest {
   picture() { const o = this.saved; this.saved = null; return o?.now ? { now: o.now, levels: o.levels || null, flats: Object.fromEntries(Object.entries(o.flats || {}).map(([k, f]) => [k, f ? new Map(f) : null])) } : null; }
   start(t = Date.now()) { const min = this.off ? Math.max(1, Math.round((t - this.off.at) / 60000)) : 0; this.off = null; this.saved = null; try { fs.rmSync(this.file, { force: true }); } catch {} return min; }
 }
-export const long = (min) => (min < 60 ? `${min} мин` : min < 2880 ? `${Math.floor(min / 60)} ч${min % 60 ? ` и ${min % 60} мин` : ''}` : `${Math.round(min / 1440)} дни`);
+export const long = (min) => (min < 60 ? `${min} min` : min < 2880 ? `${Math.floor(min / 60)} h${min % 60 ? ` and ${min % 60} min` : ''}` : `${Math.round(min / 1440)} days`);

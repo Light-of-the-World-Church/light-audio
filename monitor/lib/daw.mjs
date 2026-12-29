@@ -40,9 +40,9 @@ const WANTED = /^(transport\/(record|stop|start|loop)|document\/title|recorddisk
 export function flat(n, p = '', r = {}) { for (const [k, v] of Object.entries(n?.values || {})) { const q = p ? `${p}/${k}` : k; if (WANTED.test(q)) r[q] = v; } for (const [k, v] of Object.entries(n?.children || {})) flat(v, p ? `${p}/${k}` : k, r); return r; }
 
 // The device "StudioOne Inputs": 1-24 = AVB, 25-88 = USB 1-64 of the 32 (lib/studio.mjs).
-const busOf = (s) => { const n = String(s).split('+').map((x) => parseInt(x, 10)).filter(Boolean); return !n.length ? '' : n[0] <= 24 ? `AVB ${n.join('/')}` : n[0] <= 88 ? `USB ${n.map((x) => x - 24).join('/')}` : 'вход на Мака'; };
-// "3:13 days" → "3 дни и 13 ч". Anything else that Studio One may write is shown as it is.
-export const roomOf = (s) => { const m = /^(\d+):(\d+)\s*(day|hour|min)/i.exec(s || ''); if (!m) return s || null; const [a, b] = [+m[1], +m[2]], w = { day: [a === 1 ? 'ден' : 'дни', 'ч'], hour: ['ч', 'мин'], min: ['мин', 'сек'] }[m[3].toLowerCase()]; return `${a} ${w[0]}${b ? ` и ${b} ${w[1]}` : ''}`; };
+const busOf = (s) => { const n = String(s).split('+').map((x) => parseInt(x, 10)).filter(Boolean); return !n.length ? '' : n[0] <= 24 ? `AVB ${n.join('/')}` : n[0] <= 88 ? `USB ${n.map((x) => x - 24).join('/')}` : 'input of the Mac'; };
+// "3:13 days" → "3 days and 13 h". Anything else that Studio One may write is shown as it is.
+export const roomOf = (s) => { const m = /^(\d+):(\d+)\s*(day|hour|min)/i.exec(s || ''); if (!m) return s || null; const [a, b] = [+m[1], +m[2]], w = { day: [a === 1 ? 'day' : 'days', 'h'], hour: ['h', 'min'], min: ['min', 'sec'] }[m[3].toLowerCase()]; return `${a} ${w[0]}${b ? ` and ${b} ${w[1]}` : ''}`; };
 export function summary(F, loop = null) {
   const list = (g) => Object.keys(F).map((k) => k.match(new RegExp(`^mixer/${g}/ch(\\d+)/label$`))?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b).map((n) => ({ n, name: String(F[`mixer/${g}/ch${n}/label`] || '').trim(), type: F[`mixer/${g}/ch${n}/type`], input: F[`mixer/${g}/ch${n}/input`], armed: F[`mixer/${g}/ch${n}/recordArmed`] >= 0.5 }));
   const socket = new Map(list('input').map((x) => [x.name, x.input])), T = list('channel').filter((t) => !t.type || t.type === 'AudioTrack').map((t) => ({ ...t, bus: busOf(socket.get(String(t.input ?? '').trim())) }));
@@ -52,16 +52,16 @@ export function summary(F, loop = null) {
     twice: [...used].filter(([, v]) => v.length > 1).map(([bus, names]) => ({ bus, names })), room: roomOf(F['recorddiskspace/remainingTime']), diskAlert: F['recorddiskspace/alertState'] > 0 };
 }
 const clockOf = (s) => { const t = Math.floor(s), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60; return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(t % 60).padStart(2, '0')}`; };
-export const loopSpan = (l) => (l && l.from !== null && l.to !== null ? `от ${clockOf(l.from)} до ${clockOf(l.to)}` : '');
+export const loopSpan = (l) => (l && l.from !== null && l.to !== null ? `from ${clockOf(l.from)} to ${clockOf(l.to)}` : '');
 // What to look at before the red button: [level, title, words]. Empty = nothing.
 export function checks(d) {
   if (!d) return []; const out = [], add = (level, title, detail) => out.push({ level, title, detail }), span = loopSpan(d.loop);
-  if (d.loop) add('warn', 'Повтарянето (loop) е включено', `${span ? `${span[0].toUpperCase()}${span.slice(1)}. ` : ''}${d.recording ? 'Щом стигне края му, Studio One се връща и записът може да стане на парчета.' : 'Изключи го, преди да пуснеш записа, иначе той може да стане на парчета.'}`);
-  if (!d.armed) add('warn', 'Нито една писта не е готова за запис', 'Червеният бутон на пистите не свети. Няма да се запише нищо.');
-  if (d.silent.length) add('warn', d.silent.length === 1 ? 'Готова писта без вход' : 'Готови писти без вход', `${d.silent.join(', ')}. ${d.silent.length === 1 ? 'Ще запише' : 'Ще запишат'} тишина.`);
-  if (d.diskAlert) add('warn', 'Studio One предупреждава за диска', d.room ? `Остават ${d.room}.` : 'Виж мястото за запис.');
-  if (d.idle.length) add('info', d.idle.length === 1 ? 'Няма да се запише' : 'Няма да се запишат', `${d.idle.join(', ')}. ${d.idle.length === 1 ? 'Има вход, но не е готова' : 'Имат вход, но не са готови'} за запис.`);
-  if (d.twice.length) add('info', 'Един вход в две писти', `${d.twice.map((x) => `${x.names.join(' и ')} (${x.bus})`).join('; ')}.`);
+  if (d.loop) add('warn', 'Loop is on', `${span ? `${span[0].toUpperCase()}${span.slice(1)}. ` : ''}${d.recording ? 'When it reaches the end of the loop, Studio One goes back and the recording may be cut in pieces.' : 'Switch it off before you start the recording, or it may be cut in pieces.'}`);
+  if (!d.armed) add('warn', 'No track is ready to record', 'The red button of the tracks is not lit. Nothing will be recorded.');
+  if (d.silent.length) add('warn', d.silent.length === 1 ? 'A ready track without an input' : 'Ready tracks without an input', `${d.silent.join(', ')}. ${d.silent.length === 1 ? 'It will record' : 'They will record'} silence.`);
+  if (d.diskAlert) add('warn', 'Studio One warns about the disk', d.room ? `${d.room} left.` : 'Look at the space for recording.');
+  if (d.idle.length) add('info', d.idle.length === 1 ? 'Will not be recorded' : 'Will not be recorded:', `${d.idle.join(', ')}. ${d.idle.length === 1 ? 'It has an input but is not ready' : 'They have an input but are not ready'} to record.`);
+  if (d.twice.length) add('info', 'One input in two tracks', `${d.twice.map((x) => `${x.names.join(' and ')} (${x.bus})`).join('; ')}.`);
   return out;
 }
 

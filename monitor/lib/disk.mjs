@@ -1,4 +1,4 @@
-// disk.mjs: writing that can not stop the program. On a Sunday a full or unplugged disk must not take the eyes away:
+// disk.mjs: writing that cannot stop the program. On a Sunday a full or unplugged disk must not take the eyes away:
 // what could not be written stays in the memory, is tried again, and the program says so on the screen.
 import fs from 'node:fs'; import path from 'node:path';
 const DISK = new Set(['ENOSPC', 'EDQUOT', 'EROFS', 'EIO', 'ENXIO', 'ENODEV', 'ENOENT', 'EACCES', 'EPERM', 'ENOTDIR', 'EBUSY', 'EMFILE', 'ENFILE']);

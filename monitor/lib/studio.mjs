@@ -3,13 +3,13 @@
 //
 // The device "StudioOne Inputs" (Audio MIDI Setup), checked with macOS on 2026-12-23: 1-24 = AVB, 25-88 = USB 1-64 of the 32, 89-90 = iMac speakers.
 // macOS calls the USB sockets "Channel 1" ... "Channel 64", so "Channel 37" is USB 37 of the 32.
-// Outputs are known only as they were last SAVED: what is changed in Studio One and not saved yet can not be seen here.
+// Outputs are known only as they were last SAVED: what is changed in Studio One and not saved yet cannot be seen here.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib';
 export const DEVICE = 'StudioOne Inputs';
 const PREFS = path.join(os.homedir(), 'Library/Application Support/PreSonus/Studio One 5/RecentDocuments.settings');
 
 export function unzip(buf, wanted) { // only the named files; the list is at the end of a zip
-  let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--; if (e < 0) throw new Error('не е .song');
+  let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--; if (e < 0) throw new Error('not a .song');
   const out = {}; let p = buf.readUInt32LE(e + 16); for (let i = buf.readUInt16LE(e + 10); i > 0; i--) {
     const how = buf.readUInt16LE(p + 10), size = buf.readUInt32LE(p + 20), n = buf.readUInt16LE(p + 28), at = buf.readUInt32LE(p + 42), name = buf.toString('utf8', p + 46, p + 46 + n); p += 46 + n + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32);
     if (!wanted.includes(name)) continue; const from = at + 30 + buf.readUInt16LE(at + 26) + buf.readUInt16LE(at + 28), data = buf.subarray(from, from + size); out[name] = (how ? zlib.inflateRawSync(data) : data).toString('utf8'); }
@@ -50,17 +50,17 @@ export class StudioWatch {
 
 // The person writes the way of the sound into the name of an input: "AVB" = straight from the 24R, "AVB>SR>SL32" = after AVB, SuperRack and the 32.
 // The last word is the point where it is taken. Told by the user on 2026-12-23.
-const POINT = { AVB: 'AVB', SR: 'SuperRack', SL32: '32-ката' };
-export function saidWay(name) { const m = /(?:^|[\s>])((?:AVB|SR|SL32)(?:\s*>\s*(?:AVB|SR|SL32))*)\s*$/i.exec(name || ''); if (!m) return null; const way = m[1].toUpperCase().split(/\s*>\s*/); return { way, raw: way.length === 1 && way[0] === 'AVB', words: way.length === 1 ? `направо от ${way[0] === 'AVB' ? '24R' : POINT[way[0]]}` : `след ${way.slice(0, -1).map((w) => POINT[w]).join(', ')} и ${POINT[way.at(-1)]}` }; }
+const POINT = { AVB: 'AVB', SR: 'SuperRack', SL32: /*=word*/'SL32' };
+export function saidWay(name) { const m = /(?:^|[\s>])((?:AVB|SR|SL32)(?:\s*>\s*(?:AVB|SR|SL32))*)\s*$/i.exec(name || ''); if (!m) return null; const way = m[1].toUpperCase().split(/\s*>\s*/); return { way, raw: way.length === 1 && way[0] === 'AVB', words: way.length === 1 ? `directly from ${way[0] === 'AVB' ? '24R' : POINT[way[0]]}` : `after ${way.slice(0, -1).map((w) => POINT[w]).join(', ')} and ${POINT[way.at(-1)]}` }; }
 // Does the socket agree with the name? null = nothing to compare.
-export function wrongWay(x) { const s = saidWay(x.name); if (!s || !x.ports.length) return null; const usb = x.ports.every((p) => p.usb), avb = x.ports.every((p) => p.avb); return s.way.at(-1) === 'SL32' && !usb ? `името казва „${s.way.join('>')}“, а входът е ${avb ? 'направо от 24R' : 'друг'}` : s.raw && !avb ? 'името казва „AVB“ (суров), а входът е от 32-ката' : null; }
+export function wrongWay(x) { const s = saidWay(x.name); if (!s || !x.ports.length) return null; const usb = x.ports.every((p) => p.usb), avb = x.ports.every((p) => p.avb); return s.way.at(-1) === 'SL32' && !usb ? `the name says “${s.way.join('>')}”, but the input is ${avb ? 'directly from the 24R' : 'another'}` : s.raw && !avb ? 'the name says “AVB” (raw), but the input is from the SL32' : null; }
 
 // Where on the 32 can Studio One be heard? A USB path is free when SuperRack does not send into it: two programs on one path are mixed together by macOS.
-const SRC = { analog: 'аналоговия вход', avb: 'мрежата', usb: 'USB', sd: 'SD картата' };
+const SRC = { analog: 'the analog input', avb: 'the network', usb: 'USB', sd: 'the SD card' };
 export function waysOf(c32, sr) {
-  if (!c32) return []; const busy = {}; for (const r of (!sr?.error && sr?.racks) || []) for (const x of r.out) if (x.usb) busy[x.usb] = r.name || `рак ${r.rack}`;
+  if (!c32) return []; const busy = {}; for (const r of (!sr?.error && sr?.racks) || []) for (const x of r.out) if (x.usb) busy[x.usb] = r.name || `rack ${r.rack}`;
   const line = (t, stereo) => { const usb = stereo ? [t.usb, t.usb2] : [t.usb]; const by = usb.map((k) => busy[k]).find(Boolean) || null; return { id: t.id, label: t.label, usb, stereo, by, now: SRC[t.src], ready: t.src === 'usb', mute: t.mute, sharing: usb.length }; };
-  return [...(c32.returns || []).filter((r) => r.usb && r.usb2).map((r) => line({ ...r, id: `ret-${r.n}`, label: r.name }, true)), ...c32.channels.filter((c) => c.usb).map((c) => line({ ...c, id: `c32-${c.n}`, label: `канал ${c.n} ${c.name}` }, false))];
+  return [...(c32.returns || []).filter((r) => r.usb && r.usb2).map((r) => line({ ...r, id: `ret-${r.n}`, label: r.name }, true)), ...c32.channels.filter((c) => c.usb).map((c) => line({ ...c, id: `c32-${c.n}`, label: `channel ${c.n} ${c.name}` }, false))];
 }
 // The few that disturb nothing: Tape In, a channel that already listens to a free USB path, a channel that is off anyway.
 export const best = (ways, c32) => { const free = ways.filter((w) => !w.by), n = (w) => c32.channels.find((c) => `c32-${c.n}` === w.id); return [...free.filter((w) => /tape/i.test(w.label)), ...free.filter((w) => !w.stereo && w.ready), ...free.filter((w) => !w.stereo && !w.ready && w.mute && /^(ch\.?|channel) ?\d+$/i.test(n(w)?.name || ''))].slice(0, 4).map((w) => w.id); };

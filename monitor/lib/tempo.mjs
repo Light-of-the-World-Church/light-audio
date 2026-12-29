@@ -35,7 +35,7 @@ export function estimate(on) {
 
 // The console keeps the delay time as 0..1. Its steps are 1/1998, so the range is about 2 to 2000 ms (worked out on 2026-12-23 from the user's own taps; good to 1-2 ms).
 export const tapMs = (v) => 2 + v * 1998;
-export const PARTS = [[2, '2 удара'], [1.5, 'удар и половина'], [1, '1 удар'], [0.75, 'три четвърти от удара'], [0.5, 'половин удар'], [1 / 3, 'една трета от удара'], [0.25, 'четвърт удар']];
+export const PARTS = [[2, '2 beats'], [1.5, 'a beat and a half'], [1, '1 beat'], [0.75, 'three quarters of a beat'], [0.5, 'half a beat'], [1 / 3, 'a third of a beat'], [0.25, 'a quarter of a beat']];
 export function nearest(ms, click) { const [part, name] = PARTS.reduce((a, b) => (Math.abs(Math.log(ms / (b[0] * click))) < Math.abs(Math.log(ms / (a[0] * click))) ? b : a)); const off = ms - part * click; return { part, name, off, pct: (100 * off) / (part * click) }; }
 
 // Each time the delay is tapped on the console, it is put beside the click. If the click starts a little later, it waits up to 90 s for it.

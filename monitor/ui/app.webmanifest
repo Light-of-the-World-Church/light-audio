@@ -1,7 +1,7 @@
 {
- "name": "Светлина - Аудио",
- "short_name": "Светлина",
- "lang": "bg",
+ "name": "Svetlina Audio",
+ "short_name": "Svetlina",
+ "lang": "en",
  "start_url": "/",
  "display": "standalone",
  "background_color": "#1b1e20",

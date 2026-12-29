@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /*
- * Светлина - Аудио (working name; in the code: the monitor): read-only monitor of the church sound system, with its own web interface.
+ * Svetlina Audio (working name; in the code: the monitor): read-only monitor of the church sound system, with its own web interface.
  *
- *   ~/.local/node/bin/node server.mjs --live      watch the real system (reads only)
- *   ~/.local/node/bin/node server.mjs --replay    replay the recorded incident of 2026-12-22, touches nothing real
+ *   node server.mjs --demo      an invented church, everything moves, no device is needed and nothing real is touched
+ *   node server.mjs --live      watch the real system (reads only)
+ *   node server.mjs --replay    replay the recorded incident of 2026-12-22, touches nothing real
  *
  * Options: --port 8787  --data <folder>  --minutes N (stop by itself after N minutes)
- *          --meters     also read signal levels. OFF by default: needs the user's permission (rules/access-and-safety.md)
- *          --venu <ip>  once a minute ask by ping whether the crossover is on. OFF by default: needs the user's permission (library/venu360.md)
+ *          --meters     also read signal levels. OFF by default
+ *          --venu <ip>  once a minute ask by ping whether the crossover is on. OFF by default
  *
- * It can not change the consoles: lib/ucnet.mjs lets out only subscribe, keep-alive and list requests.
+ * It cannot change the consoles: lib/ucnet.mjs lets out only subscribe, keep-alive and list requests.
  *          --lan        also answer devices on the church network, each let in with a one-time code (lib/access.mjs)
  *
  * Without --lan it listens on 127.0.0.1 only. Looking is all a device can do: there is no control in this program.
@@ -24,7 +25,7 @@ import { execFileSync } from 'node:child_process';
 import { flatten, dropPrivate, consoleModel, kindOf, moved } from './lib/state.mjs';
 import { assess, headline, traceChannels } from './lib/sound.mjs';
 import { patchOf, loopsIn } from './lib/patch.mjs'; import { planOf } from './lib/plan.mjs'; import { RecordWatch, tracksOf } from './lib/record.mjs'; import { earsOf } from './lib/ears.mjs';
-import { StudioWatch, recordings } from './lib/studio.mjs'; import { checks as dawChecks, RecordingState } from './lib/daw.mjs'; import { disk } from './lib/mac.mjs';
+import { recordings } from './lib/studio.mjs'; import { checks as dawChecks, RecordingState } from './lib/daw.mjs'; import { disk } from './lib/mac.mjs';
 import { ClickTempo, TapLog, tapMs, nearest } from './lib/tempo.mjs';
 import { createHash } from 'node:crypto';
 import { diaryLines } from './lib/diary.mjs';
@@ -47,53 +48,54 @@ import { Versions, trial, guarded } from './lib/version.mjs';
 import { ROLES, Access, lanAddresses, sameNet, isLoopback } from './lib/access.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const KB = path.resolve(HERE, '..');
 const argv = process.argv.slice(2);
 const has = (n) => argv.includes('--' + n);
+const DEMO = has('demo'), KB = path.resolve(HERE, DEMO ? 'replay' : '..'); // the folder above the program may hold our own rules, manuals, notes and snapshots
 const opt = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
-const MODE = has('live') ? 'live' : 'replay';
+const MODE = has('live') || DEMO ? 'live' : 'replay';
 const PORT = Number(opt('port', 8787));
-const DATA = opt('data', MODE === 'live' ? path.join(KB, 'monitor-data') : path.join(os.homedir(), '.local/share/audiosystem/monitor-replay'));
+const DATA = DEMO && !opt('data') ? fs.mkdtempSync(path.join(os.tmpdir(), 'audio-demo-')) : opt('data', MODE === 'live' ? path.join(KB, 'monitor-data') : path.join(os.homedir(), '.local/share/audiosystem/monitor-replay'));
 
 const versions = new Versions(HERE), GUARDED = guarded();
 const memory = new Memory(DATA);
 const baselines = new Baselines(path.join(DATA, 'good'));
+const REAL = MODE === 'live' && !DEMO && !opt('data'); // only the real watching writes in the real places; a trial, a replay and the demo keep to their own folder
 const LOCAL = path.join(os.homedir(), '.local/share/audiosystem');
-const LAN = has('lan'); const access = new Access(opt('access', path.join(LOCAL, 'monitor-access.json')));
+const LAN = has('lan'); const access = new Access(opt('access', path.join(DEMO ? DATA : LOCAL, 'monitor-access.json')));
 const CROSSOVER = opt('venu', null);
 const RECORDINGS = site.recordings; // read-only: only file times are looked at
 const wiring = new WiringLog(path.join(DATA, 'wiring'));
 let sections = loadSections(KB); const guide = new Guide(KB); // the living guide: library/guide.md and the manuals
-const known = new Known(path.join(opt('data') || MODE !== 'live' ? DATA : LOCAL, 'last-seen.json'), DATA); // the last state is saved often, so on this Mac and not in Dropbox
-const rest = new Rest(path.join(opt('data') || MODE !== 'live' ? DATA : LOCAL, 'watch-off.json')); // stopped with the button: the last picture stays
-const reminder = new RecordReminder(path.join(opt('data') || MODE !== 'live' ? DATA : LOCAL, 'no-recording.json')); let unrecorded = null, macWatch = null; // plays, but is not recorded
+const known = new Known(path.join(REAL ? LOCAL : DATA, 'last-seen.json'), DATA); // the last state is saved often, so on this Mac and not in Dropbox
+const rest = new Rest(path.join(REAL ? LOCAL : DATA, 'watch-off.json')); // stopped with the button: the last picture stays
+const reminder = new RecordReminder(path.join(REAL ? LOCAL : DATA, 'no-recording.json')); let unrecorded = null, macWatch = null; // plays, but is not recorded
 const now = { c32: null, r24: null, mac: {}, sr: null, song: null, daw: null }; // daw = what Studio One itself says (lib/daw.mjs)
 const STARTED = Date.now(); let since = STARTED; // since = when the watching last began
 const flats = { c32: null, r24: null }; // every parameter of each console, for deep reading
 let result = null, clock = null, replay = null;
-const METERS = MODE === 'live' && has('meters');
+const METERS = MODE === 'live' && (has('meters') || DEMO);
 const levels = { c32: new LevelTracker(32), r24: new LevelTracker(32) }; let flow = null;
-const box = new BlackBox(opt('data') ? path.join(DATA, 'levels') : path.join(LOCAL, 'levels')); // a test with its own data folder never writes among the real levels
+const box = new BlackBox(path.join(REAL ? LOCAL : DATA, 'levels')); // a test with its own data folder never writes among the real levels
 const tempo = { click: new ClickTempo(), taps: new TapLog(memory.loadTaps()), channel: null, delay: null, fx: null }; // display only, nothing goes to the console
 const clients = new Set();
 
 // ---------- think ----------
 let patch = { text: 'null', key: 'none' }; // the columns and cables; screens fetch them only when the key changes
 let openAlerts = new Map(), carried = new Set();
-const acks = new Map(); // „Видях го“: who has seen a problem that is still open, so that the others know. Forgotten when the problem ends.
+const acks = new Map(); // “I saw it”: who has seen a problem that is still open, so that the others know. Forgotten when the problem ends.
 // What a person called normal does not decide the headline on any screen.
 const sayFirst = (s, n) => { const left = s.alerts.filter((a) => a.verdict !== 'normal'), heavy = (L) => L.filter((a) => a.level === 'crit' || a.level === 'warn').length; Object.assign(s, headline(left, { resting: s.resting, mac: n.mac, c32: n.c32, r24: n.r24 }, heavy(s.alerts) - heavy(left))); };
 function think() {
   const t = clock ? new Date(clock) : rest.off ? new Date(rest.off.at) : new Date(); if (rest.off) return thinkOff(t); lookAtChanges(t);
-  const facts = [...factsOf(now.c32, '32-ката'), ...factsOf(now.r24, '24R')].filter((f) => !/:(ch\d+:(in|name)|avb\d+|project)$/.test(f.key)); // the connections are watched by lib/known.mjs, with a question
+  const facts = [...factsOf(now.c32, 'SL32'), ...factsOf(now.r24, '24R')].filter((f) => !/:(ch\d+:(in|name)|avb\d+|project)$/.test(f.key)); // the connections are watched by lib/known.mjs, with a question
   const s = assess({ ...now, unusual: memory.unusual(facts, dayKey(t)), expectConsoles: !rest.off && (MODE === 'replay' || Date.now() - since > 30000), flow, loops: loopsIn(now), rec: recNow(), dropped: recState.dropped, unrecorded, changes: known.waiting(), unwritten: diskBad() }); // the first 30 s are for connecting
-  for (const a of s.alerts) { a.verdict = memory.verdictFor(a); if (acks.has(a.id)) a.seen = acks.get(a.id); if (a.ask) memory.ask(a.id, a.ask, { why: a.title }, t); }
+  for (const a of s.alerts) { judged(a); if (acks.has(a.id)) a.seen = acks.get(a.id); if (a.ask) memory.ask(a.id, a.ask, { why: a.title }, t); }
   sayFirst(s, now); s.trace = withStops(s.trace, now, brokenOf(s.chain)); const active = new Map(s.alerts.filter((a) => a.verdict !== 'normal').map((a) => [a.id, a]));
   const { fresh, gone, open } = settle(active, openAlerts, carried, !!(now.c32 && now.r24 && now.sr && now.mac.procs));
-  for (const a of fresh) { memory.seen(a, t); if (!a.change) memory.note({ crit: 'Спешно', warn: 'Внимание', info: 'За знание' }[a.level], `${a.title}. ${a.evidence}`, t); }
-  for (const a of gone) { acks.delete(a.id); if (a.id.startsWith('change-')) continue; const blind = !a.id.startsWith('offline') && (!now.c32 || !now.r24); memory.note(blind ? 'Не се вижда' : 'Отмина', a.opened || a.title, t); } // no data is not the same as solved
+  for (const a of fresh) { memory.seen(a, t); if (!a.change) memory.note({ crit: 'Urgent', warn: 'Attention', info: 'Good to know' }[a.level], `${a.title}. ${a.evidence}`, t); }
+  for (const a of gone) { acks.delete(a.id); if (a.id.startsWith('change-')) continue; const blind = !a.id.startsWith('offline') && (!now.c32 || !now.r24); memory.note(blind ? 'Not visible' : 'Over', a.opened || a.title, t); } // no data is not the same as solved
   for (const [id, a] of open) a.opened = openAlerts.get(id)?.opened || a.title; openAlerts = open; if (MODE === 'live') memory.keepOpen(open);
-  if (now.c32 && now.r24 && now.sr) { const saved = wiring.record(wiringOf(now), t, { settle: MODE === 'live' ? 15000 : 0, seen: { c32: now.c32, r24: now.r24, sr: now.sr, ...(now.song && !now.song.error && !studio?.want && { song: now.song }) } }); if (saved?.first) memory.note('Връзки', 'записах първата подредба', t); }
+  if (now.c32 && now.r24 && now.sr) { const saved = wiring.record(wiringOf(now), t, { settle: MODE === 'live' ? 15000 : 0, seen: { c32: now.c32, r24: now.r24, sr: now.sr, ...(now.song && !now.song.error && !studio?.want && { song: now.song }) } }); if (saved?.first) memory.note('Connections', 'wrote down the first arrangement', t); }
   redraw(s); result = s; push();
 }
 function redraw(s = result) {
@@ -101,7 +103,7 @@ function redraw(s = result) {
 }
 // Stopped: the same judgement over the last picture. Nothing goes to the diary, nothing is learned, no new questions.
 function thinkOff() {
-  if (!lastSeen) return push(); const s = assess({ ...lastSeen.now, unusual: [], expectConsoles: false, flow: lastSeen.flow, changes: known.waiting(), unwritten: diskBad() }); for (const a of s.alerts) a.verdict = memory.verdictFor(a); sayFirst(s, lastSeen.now); s.trace = withStops(s.trace, lastSeen.now, brokenOf(s.chain));
+  if (!lastSeen) return push(); const s = assess({ ...lastSeen.now, unusual: [], expectConsoles: false, flow: lastSeen.flow, changes: known.waiting(), unwritten: diskBad() }); for (const a of s.alerts) judged(a); sayFirst(s, lastSeen.now); s.trace = withStops(s.trace, lastSeen.now, brokenOf(s.chain));
   redraw(s); result = s; push();
 }
 let lastSeen = null; // { now, flats, flow } while the watching is stopped
@@ -109,9 +111,9 @@ let lastSeen = null; // { now, flats, flow } while the watching is stopped
 let shown = null;
 const alive = (id) => (id === 'c32' || id === 'r24' ? !!now[id] : !!now[id] && !now[id].error && (now.mac.procs ? now.mac.procs[id === 'sr' ? 'superrack' : 'studioOne'] != null : true));
 function lookAtChanges(t) { for (const id of ['r24', 'c32', 'sr', 'song']) { const m = now[id]; if (!m || m.error) continue; if (alive(id) || !known.last[id]) known.see(id, m, t); if (id === 'song' && studio?.want) continue; // a song that somebody only looks at here is not a change
-  for (const line of known.check(id, m, t, { settle: MODE === 'live' ? 15000 : 0 })) memory.note('Връзки', line, t); } }
+  for (const line of known.check(id, m, t, { settle: MODE === 'live' ? 15000 : 0 })) memory.note('Connections', line, t); } }
 function devices() { const d = {}; for (const id of ['r24', 'c32', 'sr', 'song']) { const c = known.open(id), last = known.last[id]; if (!alive(id)) { if (last || now[id]) d[id] = { s: 'old', at: last?.at || null, ...(!rest.off && MODE === 'live' && Date.now() - since < 30000 && { soon: true }) }; } else if (c && c.usual !== null) d[id] = { s: 'new', place: c.place, usual: c.usual, n: c.list.length }; else if (c) d[id] = { s: 'changed', n: c.list.length }; } return d; }
-function marks() { const m = {}; for (const c of known.waiting()) for (const x of c.list) if (x.row) (m[x.row] ??= []).push(`${x.what}: беше ${x.from}, сега ${x.to}`); return m; }
+function marks() { const m = {}; for (const c of known.waiting()) for (const x of c.list) if (x.row) (m[x.row] ??= []).push(`${x.what}: was ${x.from}, now ${x.to}`); return m; }
 const dayKey = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 let thinking = null; const thinkSoon = () => { thinking ??= setTimeout(() => { thinking = null; think(); }, 400); };
 
@@ -127,10 +129,11 @@ function payload() {
     patchKey: patch.key, guideKey: guide.key, diary: memory.recent.slice(0, 200), questions: memory.questions, issues: Object.values(memory.issues), learning: memory.progress(), wiring: wiring.list(), good: baselines.list(), replay: replay && { at: replay.i, frames: replay.frames.map((f) => ({ label: f.label, note: f.note })) } };
 }
 const NOTES = ['knowledge/emergency-no-sound.md', 'knowledge/presonus-series3-avb.md', 'system/mac-audio.md', 'system/devices.md', 'system/signal-map.md', 'findings.md']; // what a problem may point to, nothing else
+const noted = new Set(NOTES.filter((f) => fs.existsSync(path.join(KB, f)))), judged = (a) => { a.verdict = memory.verdictFor(a); if (a.kb && !noted.has(a.kb)) delete a.kb; }; // a link only to a note that is there
 const dayCache = new Map();
 function wasOf(id) {
   const it = wiring.get(id); if (!it) return null; const cur = known.all(now), then = wiring.seen(id), list = it.full ? differAll(it.full, allWires(cur), cur) : diffWiring(it.map, wiringOf(cur)), p = then && patchOf(then), chg = {};
-  for (const x of list) if (x.row) (chg[x.row] ??= []).push(`${x.what}: тогава ${x.from}, сега ${x.to}`);
+  for (const x of list) if (x.row) (chg[x.row] ??= []).push(`${x.what}: then ${x.from}, now ${x.to}`);
   return { id, at: it.at, good: it.good, whole: !!it.full, places: it.places || null, list, patch: p && { ...p, chg } };
 }
 // Each role gets only what it needs. The list of devices is for the person at this Mac.
@@ -141,44 +144,43 @@ setInterval(() => { for (const c of clients) c.write('event: beat\ndata: 1\n\n')
 // ---------- live ----------
 const links = {}; let studio = null; const songSeen = (song) => { now.song = song; if (rest.off) { lastSeen.now.song = song; think(); } else thinkSoon(); };
 async function startLive() {
-  if (has('pretend') && !opt('data')) throw new Error('--pretend иска своя папка: --data'); // a trial never writes in the real diary
-  const { ConsoleLink, listenForConsoles } = await import(has('pretend') ? './lib/pretend.mjs' : './lib/ucnet.mjs');
-  const { MacWatch } = await import('./lib/mac.mjs'); const { DawLink } = await import(has('pretend') ? './lib/pretend.mjs' : './lib/daw.mjs');
-  const { readSession, sessionStamp } = await import('./lib/superrack.mjs');
-  for (const id of ['r24', 'c32']) if (known.seed(id, path.join(KB, 'snapshots'), wiring.items.at(-1))) memory.note('Връзки', `${id === 'r24' ? '24R' : '32-ката'}: докато я видя, показвам последната запазена снимка.`);
+  if (has('pretend') && !opt('data')) throw new Error('--pretend needs its own folder: --data'); // a trial never writes in the real diary
+  const from = (real) => import(DEMO ? './lib/demo.mjs' : has('pretend') && /ucnet|daw/.test(real) ? './lib/pretend.mjs' : real);
+  const { ConsoleLink, listenForConsoles } = await from('./lib/ucnet.mjs'), { MacWatch } = await from('./lib/mac.mjs'), { DawLink } = await from('./lib/daw.mjs'), { readSession, sessionStamp } = await from('./lib/superrack.mjs'), { StudioWatch } = await from('./lib/studio.mjs');
+  for (const id of ['r24', 'c32']) if (known.seed(id, path.join(KB, 'snapshots'), wiring.items.at(-1))) memory.note('Connections', `${id === 'r24' ? '24R' : 'SL32'}: until I see it, I show the last saved snapshot.`);
   const keep = setInterval(() => { if (!rest.off) known.save(); }, 60000); stops.push(() => { clearInterval(keep); known.save(); }); const base = stops.length;
   memory.restore(); openAlerts = memory.openBefore(); carried = new Set(openAlerts.keys());
-  memory.note('Начало', `Програмата е пусната. Само чете${METERS ? ', включително нивата на сигнала' : ''}.`);
+  memory.note('Start', `The program has started. It only reads${METERS ? ', the signal levels too' : ''}.`);
   studio = new StudioWatch(songSeen, opt('recent')); // made here, so that a song can be chosen while the watching is stopped too
   const pause = (by) => { // the button: the links are closed, the program and the screen go on
     if (rest.off || switching) return false; switching = true; lastSeen = { now: { ...now }, flats: { ...flats }, flow, levels: METERS ? levelsNow() : null }; rec = null; now.daw = null; daw = null; recState.clear(); recorder.clear(); reminder.clear(); unrecorded = null;
     for (const s of stops.splice(base)) try { s(); } catch {} for (const l of Object.values(links)) l.removeAllListeners(); clearTimeout(thinking); thinking = null; flushRaw();
-    now.c32 = lastSeen.now.c32; now.r24 = lastSeen.now.r24; Object.assign(flats, lastSeen.flats); known.save(); rest.stop(by, now, flats, lastSeen.levels); lastSeen.flow = flow = null; memory.note('Наблюдение', `Спряно (${by}). Докато е спряно, дневникът и нивата не се записват.`);
+    now.c32 = lastSeen.now.c32; now.r24 = lastSeen.now.r24; Object.assign(flats, lastSeen.flats); known.save(); rest.stop(by, now, flats, lastSeen.levels); lastSeen.flow = flow = null; memory.note('Watching', `Stopped (${by}). While it is stopped, the diary and the levels are not written.`);
     Promise.all(Object.values(links).map((l) => l.stop())).catch(() => {}).then(() => { for (const k of Object.keys(links)) delete links[k]; switching = false; push(); }); think(); return true;
   };
-  const resume = (by) => { if (!rest.off || switching) return false; const min = rest.start(); lastSeen = null; since = Date.now(); Object.assign(now, { c32: null, r24: null, mac: {} }); flats.c32 = flats.r24 = null; flow = null; carried = new Set(openAlerts.keys()); memory.note('Наблюдение', `Пуснато отново (${by}) след ${long(min)}.`); watchAll(); think(); return true; };
+  const resume = (by) => { if (!rest.off || switching) return false; const min = rest.start(); lastSeen = null; since = Date.now(); Object.assign(now, { c32: null, r24: null, mac: {} }); flats.c32 = flats.r24 = null; flow = null; carried = new Set(openAlerts.keys()); memory.note('Watching', `Started again (${by}) after ${long(min)}.`); watchAll(); think(); return true; };
   watching = { pause, resume };
-  if (rest.off) { const p = rest.picture(); if (p) { Object.assign(now, p.now); Object.assign(flats, p.flats); } now.mac ||= {}; lastSeen = { now: { ...now }, flats, flow: null, levels: p?.levels || null }; memory.note('Наблюдение', 'Програмата е пусната, но наблюдението е спряно от преди. Пуска се с бутона.'); think(); }
+  if (rest.off) { const p = rest.picture(); if (p) { Object.assign(now, p.now); Object.assign(flats, p.flats); } now.mac ||= {}; lastSeen = { now: { ...now }, flats, flow: null, levels: p?.levels || null }; memory.note('Watching', 'The program has started, but watching was stopped before that. The button starts it.'); think(); }
   else watchAll();
   function watchAll() {
   if (METERS) startLevels();
-  for (const [id, label, host] of [['c32', '32-ката', site.consoles?.c32 || null], ['r24', '24R', site.consoles?.r24 || null]]) {
+  for (const [id, label, host] of [['c32', 'SL32', site.consoles?.c32 || null], ['r24', '24R', site.consoles?.r24 || null]]) {
     const link = links[id] = new ConsoleLink({ id, host, meters: METERS });
     link.on('levels', (g) => { levels[id].add(g); box.add(id, g); if (id === 'r24' && tempo.channel) tempo.click.add(g[0]?.[tempo.channel.n - 1] || 0); });
     const model = () => { flats[id] = link.online ? link.flat : null; now[id] = link.online ? consoleModel(link.flat, id) : null; tempoWiring(); thinkSoon(); };
-    link.on('online', () => { memory.note('Връзка', `${label}: прочетох ${link.flat.size} параметъра`); model(); });
-    link.on('list', () => { clearTimeout(link.lists); link.lists = setTimeout(model, 1000); }); link.on('offline', (why) => { memory.note('Връзка', `${label}: ${why}`); known.save(); model(); });
-    link.on('blocked', (code) => memory.note('Предпазител', `Спрян изходящ пакет ${code} към ${label}`));
+    link.on('online', () => { memory.note('Connection', `${label}: read ${link.flat.size} parameters`); model(); });
+    link.on('list', () => { clearTimeout(link.lists); link.lists = setTimeout(model, 1000); }); link.on('offline', (why) => { memory.note('Connection', `${label}: ${why}`); known.save(); model(); });
+    link.on('blocked', (code) => memory.note('Guard', `Stopped an outgoing packet ${code} to ${label}`));
     watchChanges(link, id, label, model); if (id === 'c32') watchTempo(link); link.start();
   }
   stops.push(listenForConsoles((s) => { if (s.address.startsWith('169.254.')) return; if (s.is24R) links.r24.setHost(s.address); else if (s.is32) links.c32.setHost(s.address); }));
   const mac = new MacWatch((d) => { watchRecording(d); now.mac = { ...d }; thinkSoon(); }, { crossover: CROSSOVER, recordings: RECORDINGS, delayBin: path.join(LOCAL, 'bin/audio-latency') }).start(); macWatch = mac; stops.push(() => mac.stop());
   studio.start(); stops.push(() => studio.stop());
   const link = daw = new DawLink({ file: path.join(DATA, 'daw.json') }); let key = ''; stops.push(() => link.stop());
-  link.on('state', (s) => { const first = !now.daw, k = JSON.stringify({ ...s, room: null }); now.daw = s; recState.hear(s); if (k === key && !first) return; key = k; if (first) memory.note('Запис', `Studio One ми казва какво прави: „${s.song || 'няма отворена песен'}“, ${s.recording ? 'записва' : 'не записва'}.`); recordingTurned(now.mac, first); thinkSoon(); });
-  link.on('offline', () => { now.daw = null; recState.lose(); key = ''; recordingTurned(); thinkSoon(); }); link.on('blocked', (code) => memory.note('Предпазител', `Спрян изходящ пакет ${code} към Studio One`)); link.start();
-  let stamp = 0; const sr = () => { const s = sessionStamp(); if (s !== stamp) { stamp = s; const r = readSession(); if (r && !r.error) { if (now.sr && now.sr.snapshot !== r.snapshot) memory.note('SuperRack', `снимка „${now.sr.snapshot}“ → „${r.snapshot}“`); now.sr = r; thinkSoon(); } } };
-  sr(); const a = setInterval(sr, 30000); const b = setInterval(() => { if (now.c32 && now.mac.procs?.superrack != null) memory.learn([...factsOf(now.c32, '32-ката'), ...factsOf(now.r24, '24R')]); }, 600000);
+  link.on('state', (s) => { const first = !now.daw, k = JSON.stringify({ ...s, room: null }); now.daw = s; recState.hear(s); if (k === key && !first) return; key = k; if (first) memory.note('Recording', `Studio One tells me what it is doing: “${s.song || 'no song is open'}”, ${s.recording ? 'recording' : 'not recording'}.`); recordingTurned(now.mac, first); thinkSoon(); });
+  link.on('offline', () => { now.daw = null; recState.lose(); key = ''; recordingTurned(); thinkSoon(); }); link.on('blocked', (code) => memory.note('Guard', `Stopped an outgoing packet ${code} to Studio One`)); link.start();
+  let stamp = 0; const sr = () => { const s = sessionStamp(); if (s !== stamp) { stamp = s; const r = readSession(); if (r && !r.error) { if (now.sr && now.sr.snapshot !== r.snapshot) memory.note('SuperRack', `snapshot “${now.sr.snapshot}” → “${r.snapshot}”`); now.sr = r; thinkSoon(); } } };
+  sr(); const a = setInterval(sr, 30000); const b = setInterval(() => { if (now.c32 && now.mac.procs?.superrack != null) memory.learn([...factsOf(now.c32, 'SL32'), ...factsOf(now.r24, '24R')]); }, 600000);
   stops.push(() => { clearInterval(a); clearInterval(b); });
   }
 }
@@ -192,9 +194,9 @@ function watchRecording(d) {
 // Does it record? The answer is put together in lib/daw.mjs from what Studio One says and what the disk shows.
 function recordingTurned(d = now.mac, already = false) {
   const s = now.daw, e = recState.update({ writing: d.writing ?? null, looked: d.takes?.at || 0, running: d.procs ? d.procs.studioOne != null : null });
-  if (recState.again) daw?.refresh(recState.again === 'old' ? 600000 : undefined); if (!e) return; const free = d.disk ? ` Свободни: ${d.disk.freeGB} GB` : '';
-  if (e.start) memory.note('Запис', s ? `${already ? 'Записва се' : 'Записът тръгна'} (каза го Studio One): „${s.song || 'без име'}“, ${s.armed} от ${s.tracks} писти${s.loop ? '. Повтарянето (loop) е включено' : ''}` : `Studio One записва (${d.writing} файла растат)`);
-  else memory.note(e.min >= 5 || recState.dropped ? 'Внимание' : 'Запис', `${recState.dropped ? 'Studio One изчезна, докато записваше. ' : ''}Записът спря след ${e.min ? `${e.min} мин` : 'по-малко от минута'}.${free}`); thinkSoon();
+  if (recState.again) daw?.refresh(recState.again === 'old' ? 600000 : undefined); if (!e) return; const free = d.disk ? ` Free: ${d.disk.freeGB} GB` : '';
+  if (e.start) memory.note('Recording', s ? `${already ? 'Already recording' : 'The recording started'} (Studio One said so): “${s.song || 'no name'}”, ${s.armed} of ${s.tracks} tracks${s.loop ? '. Loop is on' : ''}` : `Studio One is recording (${d.writing} files are growing)`);
+  else memory.note(e.min >= 5 || recState.dropped ? 'Attention' : 'Recording', `${recState.dropped ? 'Studio One disappeared while recording. ' : ''}The recording stopped after ${e.min ? `${e.min} min` : 'less than a minute'}.${free}`); thinkSoon();
 }
 const recNow = () => recState.now(rec);
 const dawNow = () => { if (rest.off || MODE !== 'live') return null; const s = now.daw; return s ? { state: 'on', ...s, checks: dawChecks(s) } : { state: !now.mac.procs || Date.now() - since < 30000 ? 'wait' : now.mac.procs.studioOne == null ? 'off' : 'silent' }; };
@@ -203,7 +205,7 @@ function remindOf(band) {
   const was = unrecorded; unrecorded = reminder.update({ band, writing: now.daw?.recording ? Math.max(1, now.mac.writing || 0) : now.mac.writing ?? null, looked: now.mac.takes?.at || 0, studio: now.mac.procs?.studioOne != null }); if (macWatch) macWatch.eager = !!unrecorded;
   if (!was !== !unrecorded || was?.studio !== unrecorded?.studio) thinkSoon();
 }
-function noRecording(on, by) { if (reminder.skipped() === on) return; reminder.skip(on); unrecorded = null; memory.note('Запис', on ? `Днес няма да се записва (${by}). Няма да напомням, освен ако някой пусне запис.` : `Напомнянето за запис е пуснато пак (${by}).`); if (result && !rest.off) think(); else push(); }
+function noRecording(on, by) { if (reminder.skipped() === on) return; reminder.skip(on); unrecorded = null; memory.note('Recording', on ? `No recording today (${by}). I will not remind you, unless somebody starts a recording.` : `The reminder to record is on again (${by}).`); if (result && !rest.off) think(); else push(); }
 // Levels go to the screens twice a second and, once a second, to the black box on this Mac. The diary gets only "lost" and "found again".
 const levelsNow = () => ({ c32: levels.c32.read(), r24: levels.r24.read(), tempo: tempoNow() });
 function startLevels() {
@@ -213,9 +215,9 @@ function startLevels() {
     if (k !== key) { key = k; flow = f; thinkSoon(); } remindOf(both ? bandOf({ trace, c32: now.c32, L24 }) : []); }, 2000);
   let said = ''; const m = setInterval(() => { const mus = [...clients].filter((x) => x.role === 'music'); if (!mus.length) return; const k = JSON.stringify(tempoShort()); if (k === said) return; said = k; for (const x of mus) x.write(`event: tempo\ndata: ${k}\n\n`); }, 1000); stops.push(() => clearInterval(m));
   const c = setInterval(() => { const n = tempo.click.read(); const done = tempo.taps.update(n); if (!done.length) return; memory.saveTaps(tempo.taps.items);
-    for (const x of done) memory.note('Темпо', x.click ? `тапнат дилей ${x.ms} ms, кликът е на ${x.click} ms (${Math.round(60000 / x.click)} в минута): ${x.name}, разлика ${x.off > 0 ? '+' : ''}${x.off} ms (${x.pct}%)` : `тапнат дилей ${x.ms} ms, но не хванах клик`); }, 1000);
+    for (const x of done) memory.note('Tempo', x.click ? `tapped delay ${x.ms} ms, the click is at ${x.click} ms (${Math.round(60000 / x.click)} per minute): ${x.name}, difference ${x.off > 0 ? '+' : ''}${x.off} ms (${x.pct}%)` : `tapped delay ${x.ms} ms, but I did not catch a click`); }, 1000);
   const names = (m) => (m?.channels || []).map((x) => x.name || ''); box.packOld();
-  const d = setInterval(() => { if (now.c32 && now.r24) box.name(names(now.r24), names(now.c32)); const was = box.error; box.flush(); if (box.error && !was) memory.note('Внимание', `Нивата не се записват: ${box.error}`); }, 10000);
+  const d = setInterval(() => { if (now.c32 && now.r24) box.name(names(now.r24), names(now.c32)); const was = box.error; box.flush(); if (box.error && !was) memory.note('Attention', `The levels are not written: ${box.error}`); }, 10000);
   const e = setInterval(() => box.packOld(), 3600000);
   stops.push(() => { clearInterval(a); clearInterval(b); clearInterval(c); clearInterval(d); clearInterval(e); box.close(); box.flush(); });
 }
@@ -229,7 +231,7 @@ const tempoShort = () => { const t = tempoNow(); return { state: t.state, ms: t.
 let tapping = null;
 function watchTempo(link) { link.on('change', ({ path: p, to }) => { if (!tempo.fx || p !== `fx/ch${tempo.fx}/plugin/delay` || typeof to !== 'number') return; const t = Date.now(); tempo.delay = { fx: tempo.fx, ms: Math.round(tapMs(to)) }; clearTimeout(tapping); tapping = setTimeout(() => { if (METERS) { tempo.taps.tap(tapMs(to), t); memory.saveTaps(tempo.taps.items); } }, 2500); }); }
 // Every single change also goes, unfiltered, to a local file on this Mac (not in Dropbox) for later analysis.
-const RAW = opt('data') ? path.join(DATA, 'raw') : path.join(LOCAL, 'monitor-raw'); const raw = [];
+const RAW = REAL ? path.join(LOCAL, 'monitor-raw') : path.join(DATA, 'raw'); const raw = [];
 function flushRaw() { if (!raw.length) return; const lines = raw.splice(0); if (!attempt('raw', () => { fs.mkdirSync(RAW, { recursive: true }); fs.appendFileSync(path.join(RAW, `${dayKey(new Date())}.jsonl`), lines.join('\n') + '\n'); })) raw.unshift(...lines.slice(-50000)); }
 setInterval(flushRaw, 10000).unref();
 
@@ -247,7 +249,7 @@ function watchChanges(link, id, label, model) {
   const flush = (box) => {
     if (waiting.has('presets/loaded_scene_title') || waiting.has('presets/loaded_project_title')) { for (const [k, w] of riding) waiting.set(k, w); riding.clear(); clearTimeout(rest); since = 0; } // a scene moves the faders too: one line for all
     const all = [...box.values()].filter(moved); box.clear(); if (box === riding) since = 0;
-    for (const line of diaryLines(all, (strip) => link.flat.get(`${strip}/username`)?.value || strip, label)) memory.note('Промяна', line);
+    for (const line of diaryLines(all, (strip) => link.flat.get(`${strip}/username`)?.value || strip, label)) memory.note('Change', line);
     if (all.length) model();
   };
   stops.push(() => { clearTimeout(timer); clearTimeout(rest); flush(waiting); flush(riding); });
@@ -308,12 +310,12 @@ const handler = async (req, res) => {
     if (url.pathname === '/api/alerts') return json(200, { ready: !rest.off && !!result && Date.now() - since > 45000, alerts: urgent(false).map((a) => (a.id === 'not-recording' ? { ...a, id: `${a.id}-${unrecorded?.turn || 1}` } : a)) }); // what the Mac app shows as a quiet notification
     if (url.pathname === '/api/since') { const g = baselines.read(url.searchParams.get('id')); return g ? json(200, { at: g.at, ...compare(g, flats) }) : json(404, { error: 'baseline' }); }
     if (url.pathname === '/api/wiring/diff') { const a = wiring.get(url.searchParams.get('from')), seen = known.all(now), b = url.searchParams.get('to') === 'now' ? { map: wiringOf(seen), full: allWires(seen) } : wiring.get(url.searchParams.get('to')); return a && b?.map ? json(200, a.full && b.full ? differAll(a.full, b.full, seen) : diffWiring(a.map, b.map)) : json(404, { error: 'wiring' }); }
-    if (url.pathname === '/api/was') { const was = wasOf(url.searchParams.get('id')); return was ? json(200, was) : json(404, { error: 'wiring' }); } // „Беше“: the picture of an earlier day and what is different now
+    if (url.pathname === '/api/was') { const was = wasOf(url.searchParams.get('id')); return was ? json(200, was) : json(404, { error: 'wiring' }); } // “Before”: the picture of an earlier day and what is different now
     if (url.pathname === '/api/note') { const f = url.searchParams.get('f'); if (!NOTES.includes(f)) return json(404, { error: 'note' }); let text; try { text = fs.readFileSync(path.join(KB, f), 'utf8'); } catch { return json(404, { error: 'note' }); } return json(200, { f, text }); }
     if (url.pathname === '/api/card') { const c = cardOf(known.all(now), url.searchParams.get('id'), brokenOf(result?.chain)); if (!c) return json(404, { error: 'channel' }); const d = devices(); return json(200, { ...c, old: Object.keys(d).filter((k) => d[k].s === 'old' && k !== 'song') }); }
     if (url.pathname === '/api/days') return json(200, { days: days(DATA) });
     if (url.pathname === '/api/day') { memory.flush(); const day = url.searchParams.get('d'), hit = dayCache.get(day), today = day === dayKey(new Date()); if (hit && (hit.done || (today && Date.now() - hit.at < 60000))) return json(200, hit.v); const v = dayOf(DATA, day, box); if (!v) return json(404, { error: 'day' }); dayCache.set(day, { at: Date.now(), done: !today, v }); return json(200, v); }
-    if (url.pathname === '/api/help') return json(200, { key: guide.key, rules: guide.read().filter((r) => /^Свирене на живо/.test(r.group) || /^Музикант сам|закъснение в ушите|в IEM/.test(r.title)).map(({ id, group, title, steps, why, care }) => ({ id, group, title, steps, why, care })) }); // for a musician: the rules that are for a musician
+    if (url.pathname === '/api/help') return json(200, { key: guide.key, rules: guide.read().filter((r) => /^Playing live/.test(r.group) || /^A musician alone|delay in the ears|in the IEM/.test(r.title)).map(({ id, group, title, steps, why, care }) => ({ id, group, title, steps, why, care })) }); // for a musician: the rules that are for a musician
     if (url.pathname === '/api/params') { const f = flats[url.searchParams.get('c')]; const q = (url.searchParams.get('q') || '').toLowerCase().split(/\s+/).filter(Boolean); if (!f) return json(200, { total: 0, found: 0, items: [] }); const hit = [...f].filter(([k, e]) => q.every((w) => k.toLowerCase().includes(w) || String(e.value).toLowerCase().includes(w))); return json(200, { total: f.size, found: hit.length, items: hit.slice(0, 200).map(([k, e]) => ({ k, v: e.value, real: e.range && typeof e.value === 'number' ? Math.round((e.range.min + e.value * (e.range.max - e.range.min)) * 100) / 100 : undefined, unit: e.range?.units })) }); }
     if (url.pathname === '/api/search') { const q = url.searchParams.get('q') || ''; return json(200, { rules: guide.search(q), hits: search(sections, q) }); }
     if (url.pathname === '/api/guide') return json(200, { key: guide.key, rules: guide.read(), books: guide.books() });
@@ -326,28 +328,28 @@ const handler = async (req, res) => {
   if (req.method === 'POST') { // these write only into the monitor's own memory
     const from = req.headers.origin; if ((from && from.toLowerCase() !== `http://${host}`) || !/^application\/json/.test(req.headers['content-type'] || '')) return json(403, { error: 'origin' });
     let body = ''; for await (const c of req) { body += c; if (body.length > 10000) return json(413, { error: 'too big' }); }
-    let b; try { b = JSON.parse(body); } catch {} if (!b || typeof b !== 'object' || Array.isArray(b)) return json(400, { error: 'Не разбрах заявката.' });
-    if (url.pathname === '/api/pair') { const r = access.pair(b.code, b.name); if (r.error) return json(403, { error: r.error }); memory.note('Достъп', `Допуснато е устройство „${r.device.name}“ (${ROLES[r.device.role]})`); push(); res.setHeader('set-cookie', cookieOf(r.key)); return json(200, { role: r.device.role }); }
+    let b; try { b = JSON.parse(body); } catch {} if (!b || typeof b !== 'object' || Array.isArray(b)) return json(400, { error: 'I did not understand the request.' });
+    if (url.pathname === '/api/pair') { const r = access.pair(b.code, b.name); if (r.error) return json(403, { error: r.error }); memory.note('Access', `A device was let in: “${r.device.name}” (${ROLES[r.device.role]})`); push(); res.setHeader('set-cookie', cookieOf(r.key)); return json(200, { role: r.device.role }); }
     if (url.pathname === '/api/update') { if (me.role !== 'owner') return json(403, { error: 'role' }); return json(200, { ok: takeNew() }); } // only from this Mac
-    if (url.pathname === '/api/watch') { if (me.role !== 'owner') return json(403, { error: 'role' }); if (!watching) return json(409, { error: 'В повторението няма какво да се спре.' }); return json((b.on ? watching.resume : watching.pause)('Мак') ? 200 : 409, { off: rest.off }); } // our own watching, never the consoles
+    if (url.pathname === '/api/watch') { if (me.role !== 'owner') return json(403, { error: 'role' }); if (!watching) return json(409, { error: 'There is nothing to stop in a replay.' }); return json((b.on ? watching.resume : watching.pause)('Mac') ? 200 : 409, { off: rest.off }); } // our own watching, never the consoles
     if (url.pathname.startsWith('/api/access/')) { if (me.role !== 'owner') return json(403, { error: 'role' }); // only from this Mac
       if (url.pathname === '/api/access/code') { const c = access.newCode(b.role); return c ? json(200, c) : json(400, { error: 'role' }); }
-      if (url.pathname === '/api/access/revoke') { const ok = access.revoke(b.id); for (const c of clients) if (c.device === b.id) c.end(); if (ok) memory.note('Достъп', 'Махнато е устройство'); push(); return json(ok ? 200 : 404, { ok }); } return json(404, { error: 'not found' }); }
-    if (rest.off && ['/api/preflight', '/api/good'].includes(url.pathname)) return json(409, { error: 'Наблюдението е спряно. Пусни го, за да виждам истинското състояние.' });
-    if (url.pathname === '/api/preflight') { if (!result) return json(409, { error: 'Още събирам данни' }); const g = baselines.read(baselines.list()[0]?.id); const r = preflight(result, { mac: now.mac, sr: now.sr, daw: now.daw, tracks: now.song?.tracks?.filter((t) => t.rec).length || 0, since: g ? compare(g, flats) : null }); memory.note('Проверка', r.text); push(); return json(200, { at: Date.now(), ...r }); }
-    if (url.pathname === '/api/good') { if (!flats.c32 || !flats.r24) return json(409, { error: 'Трябва да виждам и двата пулта, за да запомня пълното състояние.' }); const id = baselines.save(flats), said = String(b.note || '').trim().slice(0, 500); memory.note('Запомнено', `Човек каза, че всичко работи. Записах всички настройки за сравнение.${said ? ` Каза и какво не е наред: ${said}` : ''}`); push(); return json(200, { id }); }
-    if (url.pathname === '/api/judge') { const a = result?.alerts.find((x) => x.id === b.id); if (!a || !['normal', 'problem'].includes(b.verdict)) return json(404, { error: 'alert' }); if (a.id === 'not-recording') { if (b.verdict === 'normal') noRecording(true, me.role === 'owner' ? 'Мак' : me.name); return json(200, { ok: true }); } memory.judge(a, b.verdict, b.note); think(); return json(200, { ok: true }); }
-    if (url.pathname === '/api/norec') { if (b.on === 'later') { reminder.later(); if (unrecorded) { unrecorded = null; memory.note('Запис', `Напомнянето за запис е отложено с 30 минути (${me.role === 'owner' ? 'Мак' : me.name}).`); if (result && !rest.off) think(); } return json(200, { ok: true }); } if (typeof b.on !== 'boolean') return json(400, { error: 'on' }); noRecording(b.on, me.role === 'owner' ? 'Мак' : me.name); return json(200, { ok: true, skip: reminder.skipped() }); } // our own reminder, never Studio One
-    if (url.pathname === '/api/comment') { const ok = memory.comment(b.id, b.text, me.role === 'owner' ? (b.by === 'Claude' ? 'Claude' : 'Мак') : me.name); push(); return json(ok ? 200 : 400, { ok }); }
-    if (url.pathname === '/api/solve') { const ok = memory.solve(b.id, me.role === 'owner' ? 'Мак' : me.name); push(); return json(ok ? 200 : 404, { ok }); }
+      if (url.pathname === '/api/access/revoke') { const ok = access.revoke(b.id); for (const c of clients) if (c.device === b.id) c.end(); if (ok) memory.note('Access', 'A device was removed'); push(); return json(ok ? 200 : 404, { ok }); } return json(404, { error: 'not found' }); }
+    if (rest.off && ['/api/preflight', '/api/good'].includes(url.pathname)) return json(409, { error: 'Watching is stopped. Start it, so that I see the real state.' });
+    if (url.pathname === '/api/preflight') { if (!result) return json(409, { error: 'Still collecting data' }); const g = baselines.read(baselines.list()[0]?.id); const r = preflight(result, { mac: now.mac, sr: now.sr, daw: now.daw, tracks: now.song?.tracks?.filter((t) => t.rec).length || 0, since: g ? compare(g, flats) : null }); memory.note('Check', r.text); push(); return json(200, { at: Date.now(), ...r }); }
+    if (url.pathname === '/api/good') { if (!flats.c32 || !flats.r24) return json(409, { error: 'I have to see both consoles to remember the whole state.' }); const id = baselines.save(flats), said = String(b.note || '').trim().slice(0, 500); memory.note('Remembered', `A person said that everything works. I wrote down all settings to compare with.${said ? ` Also said what is wrong: ${said}` : ''}`); push(); return json(200, { id }); }
+    if (url.pathname === '/api/judge') { const a = result?.alerts.find((x) => x.id === b.id); if (!a || !['normal', 'problem'].includes(b.verdict)) return json(404, { error: 'alert' }); if (a.id === 'not-recording') { if (b.verdict === 'normal') noRecording(true, me.role === 'owner' ? 'Mac' : me.name); return json(200, { ok: true }); } memory.judge(a, b.verdict, b.note); think(); return json(200, { ok: true }); }
+    if (url.pathname === '/api/norec') { if (b.on === 'later') { reminder.later(); if (unrecorded) { unrecorded = null; memory.note('Recording', `The reminder to record is put off for 30 minutes (${me.role === 'owner' ? 'Mac' : me.name}).`); if (result && !rest.off) think(); } return json(200, { ok: true }); } if (typeof b.on !== 'boolean') return json(400, { error: 'on' }); noRecording(b.on, me.role === 'owner' ? 'Mac' : me.name); return json(200, { ok: true, skip: reminder.skipped() }); } // our own reminder, never Studio One
+    if (url.pathname === '/api/comment') { const ok = memory.comment(b.id, b.text, me.role === 'owner' ? (b.by === 'Claude' ? 'Claude' : 'Mac') : me.name); push(); return json(ok ? 200 : 400, { ok }); }
+    if (url.pathname === '/api/solve') { const ok = memory.solve(b.id, me.role === 'owner' ? 'Mac' : me.name); push(); return json(ok ? 200 : 404, { ok }); }
     if (url.pathname === '/api/answer') { const ok = memory.answer(b.id, b.text || ''); push(); return json(ok ? 200 : 404, { ok }); }
-    if (url.pathname === '/api/change') { const r = known.answer(b.id, b.rev, b.mine === true, b.why, me.role === 'owner' ? 'Мак' : me.name); if (r.line) { memory.note('Връзки', r.line); think(); } return json(r.ok ? 200 : 409, r); }
-    if (url.pathname === '/api/ask') { const text = String(b.text || '').trim().slice(0, 500); if (!text) return json(400, { error: 'empty' }); memory.ask(`user-${Date.now()}`, text, { to: 'Claude', why: 'Зададен от човек в интерфейса' }); push(); return json(200, { ok: true }); }
-    if (url.pathname === '/api/wiring/mark') { const ok = wiring.mark(b.id, b.good === true, b.note); if (ok) memory.note('Връзки', `подредбата от ${b.id} ${b.good ? 'е отбелязана като работеща' : 'вече не е отбелязана като работеща'}`); push(); return json(ok ? 200 : 404, { ok }); }
+    if (url.pathname === '/api/change') { const r = known.answer(b.id, b.rev, b.mine === true, b.why, me.role === 'owner' ? 'Mac' : me.name); if (r.line) { memory.note('Connections', r.line); think(); } return json(r.ok ? 200 : 409, r); }
+    if (url.pathname === '/api/ask') { const text = String(b.text || '').trim().slice(0, 500); if (!text) return json(400, { error: 'empty' }); memory.ask(`user-${Date.now()}`, text, { to: 'Claude', why: 'Asked by a person on the screen' }); push(); return json(200, { ok: true }); }
+    if (url.pathname === '/api/wiring/mark') { const ok = wiring.mark(b.id, b.good === true, b.note); if (ok) memory.note('Connections', `the arrangement of ${b.id} ${b.good ? 'is marked as working' : 'is no longer marked as working'}`); push(); return json(ok ? 200 : 404, { ok }); }
     if (url.pathname === '/api/song') { if (rest.off && !studio?.files) try { studio?.look(); } catch {} return json(studio?.choose(Number(b.i)) ? 200 : 404, { ok: true }); } // which song is looked at; the song itself is never touched
-    if (url.pathname === '/api/draft') { try { const off = Object.entries(devices()).filter(([id, d]) => d.s === 'old' && id !== 'song').map(([id]) => ({ r24: '24R', c32: '32-ката', sr: 'SuperRack' })[id]); return json(200, { ...applyDraft(known.all(now), b.changes), ...(off.length && { old: off }) }); } catch (e) { return json(400, { error: e.message }); } } // calculation only, nothing is sent anywhere
-    if (url.pathname === '/api/whatif') { const seen = known.all(now), d = devices(), old = ['r24', 'c32', 'sr'].filter((k) => d[k]?.s === 'old'), list = b.preset === 'net' ? allToNetwork(seen.c32) : b.changes; try { return json(200, { ...whatIf(seen, list), changes: list, key: patch.key, old: old.map((k) => ({ id: k, at: d[k].at })) }); } catch (e) { return json(400, { error: e instanceof TypeError ? 'Не мога да сметна тази промяна.' : e.message }); } } // the draft: calculation only, nothing is sent anywhere
-    if (url.pathname === '/api/ack') { const a = result?.alerts.find((x) => x.id === b.id); if (!a) return json(404, { error: 'alert' }); if (!acks.has(a.id)) { const by = me.role === 'owner' ? 'Мак' : me.name; acks.set(a.id, { by, at: Date.now() }); a.seen = acks.get(a.id); memory.note('Видяно', `„${a.title}“ (${by})`); push(); } return json(200, { ok: true }); }
+    if (url.pathname === '/api/draft') { try { const off = Object.entries(devices()).filter(([id, d]) => d.s === 'old' && id !== 'song').map(([id]) => ({ r24: '24R', c32: 'SL32', sr: 'SuperRack' })[id]); return json(200, { ...applyDraft(known.all(now), b.changes), ...(off.length && { old: off }) }); } catch (e) { return json(400, { error: e.message }); } } // calculation only, nothing is sent anywhere
+    if (url.pathname === '/api/whatif') { const seen = known.all(now), d = devices(), old = ['r24', 'c32', 'sr'].filter((k) => d[k]?.s === 'old'), list = b.preset === 'net' ? allToNetwork(seen.c32) : b.changes; try { return json(200, { ...whatIf(seen, list), changes: list, key: patch.key, old: old.map((k) => ({ id: k, at: d[k].at })) }); } catch (e) { return json(400, { error: e instanceof TypeError ? 'I cannot work out this change.' : e.message }); } } // the draft: calculation only, nothing is sent anywhere
+    if (url.pathname === '/api/ack') { const a = result?.alerts.find((x) => x.id === b.id); if (!a) return json(404, { error: 'alert' }); if (!acks.has(a.id)) { const by = me.role === 'owner' ? 'Mac' : me.name; acks.set(a.id, { by, at: Date.now() }); a.seen = acks.get(a.id); memory.note('Seen', `“${a.title}” (${by})`); push(); } return json(200, { ok: true }); }
     if (url.pathname === '/api/frame' && replay) return json(showFrame(Number(b.i)) ? 200 : 404, { ok: true });
   }
   return json(405, { error: 'method' });
@@ -361,16 +363,16 @@ const stops = [];
 // A new version: only the screen changed = the pages load again and nothing stops. Otherwise it is tried apart first, then this program ends and the window app starts the new one.
 function takeNew() {
   const o = versions.offer; if (!o || o.busy) return false;
-  if (o.kind === 'ui') { versions.takeUi(); memory.note('Нова версия', `Сменен е само екранът: ${o.note}`); push(); return true; }
+  if (o.kind === 'ui') { versions.takeUi(); memory.note('New version', `Only the screens changed: ${o.note}`); push(); return true; }
   if (!GUARDED) return false; o.busy = true; delete o.error; push();
-  trial(HERE).then((bad) => { if (bad) { o.busy = false; o.error = bad; memory.note('Нова версия', `Не мина пробата и не е заредена. Продължава сегашната. (${bad})`); return push(); } shutdown(`Зарежда се нова версия: ${o.note}`); });
+  trial(HERE).then((bad) => { if (bad) { o.busy = false; o.error = bad; memory.note('New version', `It did not pass the trial and was not loaded. The present one goes on. (${bad})`); return push(); } shutdown(`Loading a new version: ${o.note}`); });
   return true;
 }
 { const t = setInterval(() => { if (versions.look()) push(); }, 10000); t.unref(); }
 if (GUARDED) setInterval(() => { if (process.ppid === 1) shutdown(); }, 2000).unref(); // the guard is gone: make room for the monitor that the next guard starts
 let ending = false;
-async function shutdown(why) { if (ending) return; ending = true; for (const s of stops) try { s(); } catch {} await Promise.all(Object.values(links).map((l) => l.stop())); if (MODE === 'live') memory.note(typeof why === 'string' && why.includes(':') ? 'Нова версия' : 'Край', typeof why === 'string' && why.includes(':') ? why : 'Програмата е спряна.'); flushRaw(); memory.close(); process.exit(0); }
+async function shutdown(why) { if (ending) return; ending = true; for (const s of stops) try { s(); } catch {} await Promise.all(Object.values(links).map((l) => l.stop())); if (MODE === 'live') memory.note(typeof why === 'string' && why.includes(':') ? 'New version' : 'End', typeof why === 'string' && why.includes(':') ? why : 'The program was stopped.'); flushRaw(); memory.close(); process.exit(0); }
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
 if (opt('minutes')) setTimeout(shutdown, Number(opt('minutes')) * 60000);
-process.on('uncaughtException', (e) => { if (e.code === 'EADDRINUSE') { console.error(`Програмата вече работи на порт ${PORT}.`); process.exit(1); } console.error(e); try { memory.note('Грешка', `Програмата спря: ${e.code || e.message}`); memory.flush(); } catch {} process.exit(1); });
-server.listen(PORT, '127.0.0.1', () => { if (LAN) { listenLan(); setInterval(listenLan, 30000).unref(); } console.log(`Светлина - Аудио (${MODE}): http://localhost:${PORT}   памет: ${DATA}`); (MODE === 'live' ? startLive : startReplay)(); });
+process.on('uncaughtException', (e) => { if (e.code === 'EADDRINUSE') { console.error(`The program is already running on port ${PORT}.`); process.exit(1); } console.error(e); try { memory.note('Error', `The program stopped: ${e.code || e.message}`); memory.flush(); } catch {} process.exit(1); });
+server.listen(PORT, '127.0.0.1', () => { if (LAN) { listenLan(); setInterval(listenLan, 30000).unref(); } console.log(`Svetlina Audio (${MODE}): http://localhost:${PORT}   memory: ${DATA}`); (MODE === 'live' ? startLive : startReplay)(); });

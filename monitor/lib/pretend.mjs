@@ -1,15 +1,16 @@
 // pretend.mjs: two consoles made from saved snapshots, for trying the live mode (stop, start, a console that goes away) without touching the real ones.
 // Used only with --pretend, which needs its own --data folder. Opens no connection at all.
 import { EventEmitter } from 'node:events'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { flatten, dropPrivate } from './state.mjs';
-const HERE = path.dirname(fileURLToPath(import.meta.url)), dated = (d) => { try { return fs.readdirSync(d).some((f) => /^\d{4}-/.test(f)); } catch { return false; } }, DIR = [path.join(HERE, '../../snapshots'), path.join(HERE, '../replay/snapshots')].find(dated), NAME = { c32: /^studiolive32_.*\.json$/, r24: /^studiolive24r_.*\.json$/ };
+import { flatten, dropPrivate, consoleModel } from './state.mjs';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), dated = (d) => { try { return fs.readdirSync(d).some((f) => /^\d{4}-/.test(f)); } catch { return false; } }, DIR = [process.argv.includes('--demo') ? '' : path.join(HERE, '../../snapshots'), path.join(HERE, '../replay/snapshots')].find(dated), NAME = { c32: /^studiolive32_.*\.json$/, r24: /^studiolive24r_.*\.json$/ };
 const last = (id) => fs.readdirSync(DIR).filter((d) => /^\d{4}-/.test(d)).flatMap((d) => fs.readdirSync(path.join(DIR, d)).filter((f) => NAME[id].test(f)).map((f) => path.join(DIR, d, f))).sort().at(-1);
 const PLAY = process.argv[process.argv.indexOf('--data') + 1] || '';
+const saved = (id) => dropPrivate(flatten(JSON.parse(fs.readFileSync(last(id), 'utf8')).state.internal)); export const modelOf = (id) => consoleModel(saved(id), id);
 export let made = 0;
 export class ConsoleLink extends EventEmitter {
   constructor({ id }) { super(); Object.assign(this, { id, flat: new Map(), online: false, stopped: false }); made++; }
   setHost() {}
-  start() { this.timer = setTimeout(() => { if (this.stopped) return; this.flat = dropPrivate(flatten(JSON.parse(fs.readFileSync(last(this.id), 'utf8')).state.internal)); this.online = true; this.emit('online');
+  start() { this.timer = setTimeout(() => { if (this.stopped) return; this.flat = saved(this.id); this.online = true; this.emit('online');
     let n = 0; this.beat = setInterval(() => { n++; const wave = (i) => Math.round(9000 * (1 + Math.sin(n / 9 + i))); this.emit('levels', { 0: Array.from({ length: 32 }, (_, i) => (i < 18 ? wave(i) : i === 28 && this.bpm && (Date.now() * this.bpm / 60000) % 1 < .12 ? 26000 : 0)), 2: Array.from({ length: 32 }, (_, i) => (i < 18 && i !== 5 ? wave(i) : 0)), 6: Array.from({ length: 32 }, (_, i) => (i < 18 && i !== 5 ? wave(i) / 2 : 0)), 1797: [wave(1), wave(2)] }); if (n % 20 === 0) this.play(); }, 50); }, 300); return this; }
   // play-c32.json or play-r24.json in the --data folder ({path: value}) moves settings of the pretended console, as if a person had done it.
   play() { let t = ''; try { t = fs.readFileSync(path.join(PLAY, `play-${this.id}.json`), 'utf8'); } catch {} if (!t || t === this.played) return; this.played = t; for (const [p, to] of Object.entries(JSON.parse(t))) { if (p === 'click') { this.bpm = to; continue; } const old = this.flat.get(p); if (!old) continue; this.flat.set(p, { ...old, value: to }); this.emit('change', { path: p, from: old.value, to }); } }

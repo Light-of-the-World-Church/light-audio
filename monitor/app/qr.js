@@ -25,7 +25,7 @@ const Qr = (() => {
     return MASK.map((_, m) => masked(m)).reduce((a, b) => (cost(b) < cost(a) ? b : a));
   }
   // Always dark on white with a white border, whatever the theme: phones read it that way.
-  const svg = (text) => { let q; try { q = matrix(text); } catch { return ''; } const n = q.length, d = q.map((row, r) => row.map((x, c) => (x ? `M${c + 4} ${r + 4}h1v1h-1z` : '')).join('')).join(''); return `<svg viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" role="img" aria-label="Квадрат за камерата на телефона с адреса ${text.replace(/#.*/, '').replace(/[<>&"]/g, '')}"><rect width="100%" height="100%" fill="#fff"/><path fill="#000" d="${d}"/></svg>`; };
+  const svg = (text) => { let q; try { q = matrix(text); } catch { return ''; } const n = q.length, d = q.map((row, r) => row.map((x, c) => (x ? `M${c + 4} ${r + 4}h1v1h-1z` : '')).join('')).join(''); return `<svg viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" role="img" aria-label="Square for the camera of the phone with the address ${text.replace(/#.*/, '').replace(/[<>&"]/g, '')}"><rect width="100%" height="100%" fill="#fff"/><path fill="#000" d="${d}"/></svg>`; };
   return { matrix, svg };
 })();
 if (typeof module !== 'undefined') module.exports = Qr;

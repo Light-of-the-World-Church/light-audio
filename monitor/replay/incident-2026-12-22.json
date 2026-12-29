@@ -1,10 +1,10 @@
 {
- "about": "Повторение на случая от 2026-12-22. Само записани факти: снимки, системен лог и списък на устройствата (journal.md).",
+ "about": "Replay of the case of 2026-12-22. Only recorded facts: snapshots, the system log and the list of the devices. All names are invented.",
  "superrack": {
   "racks": [
    {
     "rack": 1,
-    "name": "Ема",
+    "name": "Ema",
     "in": [
      {
       "avb": 4,
@@ -54,7 +54,7 @@
    },
    {
     "rack": 2,
-    "name": "Жана",
+    "name": "Jana",
     "in": [
      {
       "avb": 1,
@@ -104,7 +104,7 @@
    },
    {
     "rack": 3,
-    "name": "Дими",
+    "name": "Dimi",
     "in": [
      {
       "avb": 2,
@@ -154,7 +154,7 @@
    },
    {
     "rack": 4,
-    "name": "Лили",
+    "name": "Lili",
     "in": [
      {
       "avb": 7,
@@ -204,7 +204,7 @@
    },
    {
     "rack": 5,
-    "name": "Соня К",
+    "name": "Sonia K",
     "in": [
      {
       "avb": 18,
@@ -254,7 +254,7 @@
    },
    {
     "rack": 6,
-    "name": "Соня М",
+    "name": "Sonia M",
     "in": [
      {
       "avb": 23,
@@ -596,7 +596,7 @@
    },
    {
     "rack": 13,
-    "name": "EL Роси",
+    "name": "EL Rosi",
     "in": [
      {
       "avb": 17,
@@ -726,7 +726,7 @@
    },
    {
     "rack": 16,
-    "name": "Бонго",
+    "name": "Bongo",
     "in": [
      {
       "avb": 20,
@@ -959,7 +959,7 @@
    },
    {
     "rack": 21,
-    "name": "Роси S4",
+    "name": "Rosi S4",
     "in": [
      {
       "avb": 22,
@@ -1059,7 +1059,7 @@
    },
    {
     "rack": 23,
-    "name": "Ива",
+    "name": "Iva",
     "in": [
      {
       "avb": 19,
@@ -1146,7 +1146,7 @@
     ]
    }
   ],
-  "snapshot": "6. Тиха Нощ",
+  "snapshot": "6. Silent Night",
   "buffer": 256,
   "readAt": 1797961680000
  },
@@ -1154,7 +1154,7 @@
   {
    "time": "2026-12-22T19:15:00+02:00",
    "label": "19:15",
-   "note": "Преди да се усети. Знаем само грешките от системния лог на Мака. Снимки на пултовете няма.",
+   "note": "Before anybody noticed. We know only the errors in the system log of the Mac. There are no snapshots of the consoles.",
    "c32": null,
    "r24": null,
    "mac": {
@@ -1173,7 +1173,7 @@
   {
    "time": "2026-12-22T19:39:29+02:00",
    "label": "19:39",
-   "note": "Няма звук. Има снимка на 32-ката и списък на устройствата. За AVB потоците няма запис.",
+   "note": "No sound. There is a snapshot of the SL32 and a list of the devices. Nothing was recorded about the AVB streams.",
    "c32": "2026-12-22/studiolive32_2026-12-22_173929.json",
    "r24": null,
    "mac": {
@@ -1207,7 +1207,7 @@
   {
    "time": "2026-12-22T19:43:50+02:00",
    "label": "19:43",
-   "note": "32-ката се рестартира. 24R още търси часовник.",
+   "note": "The SL32 restarts. The 24R is still looking for a clock.",
    "c32": null,
    "r24": "2026-12-22/studiolive24r_2026-12-22_174350.json",
    "mac": {
@@ -1221,7 +1221,7 @@
   {
    "time": "2026-12-22T19:48:00+02:00",
    "label": "19:48",
-   "note": "Звукът работи. Пълни снимки на двата пулта, AVB без грешки.",
+   "note": "The sound works. Full snapshots of both consoles, AVB without errors.",
    "c32": "2026-12-22/studiolive32_2026-12-22_174757.json",
    "r24": "2026-12-22/studiolive24r_2026-12-22_174802.json",
    "mac": {

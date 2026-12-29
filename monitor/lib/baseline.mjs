@@ -1,10 +1,10 @@
 // baseline.mjs: "everything works now" copies of all console settings, and what is different since then. Writes only its own files.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { kindOf, SOURCES } from './state.mjs';
-const LABEL = { c32: '32-ката', r24: '24R' };
-const WORD = { source: 'вход', patch: 'изходен патч', clock: 'AVB часовник', scene: 'сцена', mute: 'mute', phantom: '48V', gain: 'gain', name: 'име', fader: 'фейдър', tone: 'тон и динамика' };
+const LABEL = { c32: 'SL32', r24: '24R' };
+const WORD = { source: 'input', patch: 'output patch', clock: 'AVB clock', scene: /*=word*/'scene', mute: 'mute', phantom: '48V', gain: 'gain', name: /*=word*/'name', fader: /*=word*/'fader', tone: 'tone and dynamics' };
 export const ORDER = ['source', 'patch', 'clock', 'scene', 'mute', 'phantom', 'gain', 'name', 'tone', 'fader'];
-const value = (p, e) => { if (!e) return 'няма'; const v = e.value; if (/inputsrc$/.test(p)) return SOURCES[Math.round(v * 3)] ?? String(v); if (/_src2?$/.test(p) && e.range) { const n = Math.round(e.range.min + v * (e.range.max - e.range.min)) + 1; return n < 1 ? 'празно' : String(n); } if (/(mute|48v)$/.test(p)) return v ? 'вкл.' : 'изкл.'; if (typeof v === 'number') return String(Math.round((e.range ? e.range.min + v * (e.range.max - e.range.min) : v) * 100) / 100); return String(v ?? ''); };
+const value = (p, e) => { if (!e) return 'missing'; const v = e.value; if (/inputsrc$/.test(p)) return SOURCES[Math.round(v * 3)] ?? String(v); if (/_src2?$/.test(p) && e.range) { const n = Math.round(e.range.min + v * (e.range.max - e.range.min)) + 1; return n < 1 ? 'empty' : String(n); } if (/(mute|48v)$/.test(p)) return v ? 'on' : 'off'; if (typeof v === 'number') return String(Math.round((e.range ? e.range.min + v * (e.range.max - e.range.min) : v) * 100) / 100); return String(v ?? ''); };
 const pack = (flat) => flat && Object.fromEntries([...flat].map(([k, e]) => [k, e.range ? { value: e.value, range: { min: e.range.min, max: e.range.max } } : { value: e.value }]));
 
 export function compare(then, flats) {
@@ -16,7 +16,7 @@ export function compare(then, flats) {
       const x = value(p, e), y = value(p, n); if (x === y) continue; const strip = p.split('/').slice(0, 2).join('/'); const who = b.get(`${strip}/username`)?.value || (kind === 'patch' ? p.split('/')[1].replace('_src', '') : kind === 'scene' ? '' : strip);
       if (kind === 'tone') { tone.set(strip, { who, n: (tone.get(strip)?.n || 0) + 1 }); continue; }
       out.push({ kind, where: LABEL[id], who, what: WORD[kind], from: x, to: y }); }
-    for (const t of tone.values()) out.push({ kind: 'tone', where: LABEL[id], who: t.who, what: WORD.tone, from: '', to: `${t.n} ${t.n === 1 ? 'настройка' : 'настройки'}` });
+    for (const t of tone.values()) out.push({ kind: 'tone', where: LABEL[id], who: t.who, what: WORD.tone, from: '', to: `${t.n} ${t.n === 1 ? 'setting' : 'settings'}` });
   }
   out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind)); return { changes: out, other, missing };
 }

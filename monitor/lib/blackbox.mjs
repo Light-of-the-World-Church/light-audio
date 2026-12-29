@@ -46,6 +46,6 @@ export class BlackBox {
       for (const l of text.split('\n')) { const t = Number(l.slice(5, 18)); if (!t || t > to) continue; if (t < from && !l.includes('"names"')) continue; let o; try { o = JSON.parse(l); } catch { continue; } if (o.names) { names = o.names; continue; }
         const at = from + Math.floor((t - from) / step) * step, r = rows.get(at) || rows.set(at, [at, ...want.map(() => undefined)]).get(at); want.forEach((k, i) => { const s = o[k[0]]; if (s === undefined) return; const v = unpack(s, Number(k.slice(1)) - 1); if (r[i + 1] === undefined || (v !== null && !(r[i + 1] >= v))) r[i + 1] = v; }); }
     }
-    return { step, names, want, rows: [...rows.values()].map((r) => r.map((v) => (v === undefined ? 'няма данни' : v))) };
+    return { step, names, want, rows: [...rows.values()].map((r) => r.map((v) => (v === undefined ? 'no data' : v))) };
   }
 }

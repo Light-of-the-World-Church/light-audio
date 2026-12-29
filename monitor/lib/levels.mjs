@@ -62,7 +62,7 @@ export class MutedWatch {
     if (!c32 || !L32?.full || !L24?.full) { this.since.clear(); return null; }
     const on = new Set(), held = (k, ms) => { on.add(k); if (!this.since.has(k)) this.since.set(k, t); return t - this.since.get(k) >= ms; }, plays = (x) => { const a = x.stageCh && L24.ch[x.stageCh - 1]; return !!(a?.playing && a.strong); };
     const quiet = L32.main === null || L32.main < -45, voices = [], bands = [];
-    for (const x of trace.filter(plays)) { const why = x.mute ? 'каналът е на mute' : !(x.fader > 0) ? 'фейдърът е долу' : ''; if (why && quiet && held(`v${x.n}`, this.voice)) voices.push({ n: x.n, name: x.name || String(x.n), why }); }
+    for (const x of trace.filter(plays)) { const why = x.mute ? 'the channel is muted' : !(x.fader > 0) ? 'the fader is down' : ''; if (why && quiet && held(`v${x.n}`, this.voice)) voices.push({ n: x.n, name: x.name || String(x.n), why }); }
     const muted = new Map(); for (const x of trace.filter((y) => !y.mute && y.fader > 0 && plays(y))) { const g = groupsOf(c32, x.n), c = c32.channels[x.n - 1]; if (g.length && !c.toMain && g.every((z) => z.mute)) muted.set(g[0].name, [...(muted.get(g[0].name) || []), x.name]); }
     for (const [name, who] of muted) if (who.length >= 2 && held(`g${name}`, this.band)) bands.push({ name, who });
     for (const k of this.since.keys()) if (!on.has(k)) this.since.delete(k); return { voices, bands };

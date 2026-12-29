@@ -13,7 +13,7 @@ const channel = (v) => v >= 1 && v <= 32;
 export const macHeard = (con, avb) => (con?.hears || []).flatMap((h, i) => (h?.who === 'mac' && h.send === Math.ceil(avb / 8) ? [i * 8 + ((avb - 1) % 8) + 1] : []));
 
 // The channels that play what the Mac sends on this AVB output now.
-const fromMac = (cons, avb) => ['c32', 'r24'].flatMap((k) => macHeard(cons[k], avb).flatMap((n) => cons[k].channels.filter((c) => c.src === 'avb' && c.avb === n).map((c) => `${k}-${c.n}`))), sayId = (id) => `${id.startsWith('c32') ? '32-ката' : '24R'}, канал ${id.slice(4)}`;
+const fromMac = (cons, avb) => ['c32', 'r24'].flatMap((k) => macHeard(cons[k], avb).flatMap((n) => cons[k].channels.filter((c) => c.src === 'avb' && c.avb === n).map((c) => `${k}-${c.n}`))), sayId = (id) => `${id.startsWith('c32') ? 'SL32' : '24R'}, channel ${id.slice(4)}`;
 // What the 32 puts on each number of its outputs, to the network and to the Mac: a channel (or only its socket, see sentBy), or a mix.
 const sendsOf = (con, map) => Object.fromEntries(Object.entries(map || {}).filter(([, v]) => v).map(([n, v]) => { const c = channel(v) && con.channels[v - 1]; return [n, c ? { ch: v, name: c.name, ...(c.send === 'analog' && c.src !== 'analog' && { socket: c.analog }) } : { mix: v }]; }));
 
@@ -30,12 +30,12 @@ export function patchOf({ c32, r24, sr, song }) {
     if (c.src === 'analog') { cable(id('a24', n), me, 'analog'); name(`a24-${n}`, c.name); }
     else if (c.src === 'avb') { const from = sentBy(c32, n); if (from?.socket) { cable(id('a32', from.socket), me, 'avb', { via: n, by: from.ch }); name(`a32-${from.socket}`, c.name); if (from.special) add(`c32-${from.ch}`, { gives: { socket: from.socket, avb: n, to: c.n, name: c.name } }); } else if (from) add(me, { back: from.ch }); } // back = the sound that the 32 already plays, coming round again
   }
-  for (const [i, v] of Object.entries(r24?.avbSend || {})) if (channel(v)) { cable(`r24-${v}`, id('avb', +i), 'avb'); name(`avb-${i}`, r24.channels[v - 1]?.name); } else if (v) name(id('avb', +i), `микс ${v}`);
+  for (const [i, v] of Object.entries(r24?.avbSend || {})) if (channel(v)) { cable(`r24-${v}`, id('avb', +i), 'avb'); name(`avb-${i}`, r24.channels[v - 1]?.name); } else if (v) name(id('avb', +i), `mix ${v}`);
   for (const r of (!sr?.error && sr?.racks) || []) {
     const me = id('sr', r.rack), inn = r.in.filter((x) => x.avb); if (r.in.length || r.out.length) name(me, r.name); // a stereo rack has two ports, so left and right stay apart
     for (const x of inn) cable(id('avb', x.avb), me, 'avb', { pb: `${me}#${x.leg}` }); for (const x of r.out) if (x.usb) { cable(me, id('usb', x.usb), 'usb', { pa: `${me}#${(inn.find((y) => y.leg === x.leg) || inn[0] || x).leg}` }); name(`usb-${x.usb}`, r.name); }
     // The other two roads of SR3: a rack may also take from the 32 over USB and send over AVB. Shown apart (side), because these sounds run against the usual way.
-    for (const x of r.in) if (x.usb) { const n = c32?.usbSend?.[x.usb]; side.usbIn.push({ n: x.usb, rack: me, leg: x.leg, from: channel(n) ? `канал ${n} на 32-ката${c32.channels[n - 1]?.name ? `, ${c32.channels[n - 1].name}` : ''}` : n ? `микс ${n} на 32-ката` : '', name: r.name }); }
+    for (const x of r.in) if (x.usb) { const n = c32?.usbSend?.[x.usb]; side.usbIn.push({ n: x.usb, rack: me, leg: x.leg, from: channel(n) ? `channel ${n} on the SL32${c32.channels[n - 1]?.name ? `, ${c32.channels[n - 1].name}` : ''}` : n ? `mix ${n} on the SL32` : '', name: r.name }); }
     for (const x of r.out) if (x.avb) { const ids = fromMac({ c32, r24 }, x.avb), to = ids.map(sayId); side.avbOut.push({ n: x.avb, rack: me, leg: x.leg, to, ids, name: r.name }); if (to.length) (ends[me] ??= []).push(...to); }
   }
   const trouble = Object.fromEntries((c32 && r24 && sr && !sr.error ? traceChannels(c32, r24, sr) : []).filter((t) => t.active && t.problem).map((t) => [`c32-${t.n}`, t.problem]));
@@ -45,17 +45,17 @@ export function patchOf({ c32, r24, sr, song }) {
     if (n && c.src === 'usb') cable(id('usb', n), me, 'usb'); else if (n && c.src === 'avb') cable(id('avb', n), me, 'avb'); else if (n && c.src === 'analog') { cable(id('a32', n), me, 'analog'); name(`a32-${n}`, c.name); }
     if (c.src !== 'avb' && c.avb) cable(id('avb', c.avb), me, 'avb', { backup: true });
   }
-  const s1Takes = new Set((song?.ins || []).flatMap((x) => x.ports.map((p) => (p.avb ? `avb-${p.avb}` : p.usb && channel(c32?.usbSend?.[p.usb]) ? `c32-${c32.usbSend[p.usb]}` : '')))); for (const k of s1Takes) if (k) (ends[k] ??= []).push('запис');
+  const s1Takes = new Set((song?.ins || []).flatMap((x) => x.ports.map((p) => (p.avb ? `avb-${p.avb}` : p.usb && channel(c32?.usbSend?.[p.usb]) ? `c32-${c32.usbSend[p.usb]}` : '')))); for (const k of s1Takes) if (k) (ends[k] ??= []).push('recording');
   const colour = paint(links, ends), s1 = song && studio({ c32, r24, sr, song, links, colour, max }); reach([...links, ...(s1?.links || [])], ends, add); const used = new Set(links.filter((l) => !l.backup).flatMap((l) => [l.a, l.b]));
   const rows = (c) => Array.from({ length: max[c] }, (_, i) => { const k = `${c}-${i + 1}`; return { id: k, n: i + 1, name: names[k] || '', on: used.has(k), c: colour[k] || 0, ...more[k] }; });
   return { cols: [
-    { id: 'in', title: 'Вход', groups: [{ title: '24R', rows: r24 ? rows('a24') : [] }, { title: '32-ката', rows: c32 ? rows('a32') : [] }] },
+    { id: 'in', title: 'Input', groups: [{ title: '24R', rows: r24 ? rows('a24') : [] }, { title: 'SL32', rows: c32 ? rows('a32') : [] }] },
     { id: 'r24', title: '24R', mix: true, groups: [{ rows: r24 ? rows('r24') : [] }] },
-    { id: 'avb', title: 'AVB от 24R', groups: [{ rows: rows('avb') }] },
+    { id: 'avb', title: 'AVB from the 24R', groups: [{ rows: rows('avb') }] },
     { id: 'sr', title: 'SuperRack', groups: [{ rows: sr && !sr.error ? rows('sr') : [] }] },
     { id: 'usb', title: 'USB', groups: [{ rows: rows('usb') }] },
-    { id: 'c32', title: '32-ката', mix: true, groups: [{ rows: c32 ? rows('c32') : [] }] },
-  ], links, wait: [!r24 && '24R', !c32 && '32-ката', (!sr || sr.error) && 'SuperRack'].filter(Boolean), main: mainOf(c32, r24), side, loops: loopsIn({ c32, r24, sr }),
+    { id: 'c32', title: 'SL32', mix: true, groups: [{ rows: c32 ? rows('c32') : [] }] },
+  ], links, wait: [!r24 && '24R', !c32 && 'SL32', (!sr || sr.error) && 'SuperRack'].filter(Boolean), main: mainOf(c32, r24), side, loops: loopsIn({ c32, r24, sr }),
     ears: earsOf({ r24 }).map((e) => ({ n: e.n, name: e.who, ...(e.mute && { mute: true }), from: e.rows.map((r) => r.n) })), // who hears whom; how loud is asked for only when a path is chosen (/api/ears), because musicians move it all the time
     ...(s1 && { s1 }) };
 }
@@ -66,14 +66,14 @@ export const loopsIn = ({ c32, r24, sr }) => { const by = c32 ? mainBy(c32) : {}
 // It is about the route: a mute or a fader that is down changes nothing here. The solo bus is only for the person at the console.
 function heardIn(con, main, c) {
   const out = main[c.n] ? ['Main'] : [], mixes = [];
-  for (const x of con.aux || []) { if (x.group || (x.pair && x.n % 2 === 0) || /solo/i.test(x.name) || !(c.sends ? c.sends[x.n] : c.aux?.includes(x.n))) continue; const t = /IEM/i.test(x.name) ? 'IEM' : x.name || `микс ${x.n}`; if (!mixes.includes(t)) mixes.push(t); }
+  for (const x of con.aux || []) { if (x.group || (x.pair && x.n % 2 === 0) || /solo/i.test(x.name) || !(c.sends ? c.sends[x.n] : c.aux?.includes(x.n))) continue; const t = /IEM/i.test(x.name) ? 'IEM' : x.name || `mix ${x.n}`; if (!mixes.includes(t)) mixes.push(t); }
   return [...out, ...mixes.sort((a, b) => (b === 'IEM') - (a === 'IEM'))];
 }
 // Does every branch come to somebody: Main, IEM, another mix, a recording? A branch that does not is marked "stop", and the place where it ends too.
 // A sound that is heard, only never in the Main (a click), gets the name of its end instead (tag).
 function reach(links, ends, add) {
   const live = links.filter((l) => !l.backup && !l.idle), next = (l) => live.filter((z) => z.a === l.b && (!l.pb || !z.pa || z.pa === l.pb)), known = new Map();
-  const own = (id) => ends[id] || (/^(s1i|ret)-/.test(id) ? ['запис'] : []), of = (l) => { if (!known.has(l)) { known.set(l, new Set()); known.set(l, new Set([...own(l.b), ...next(l).flatMap((z) => [...of(z)])])); } return known.get(l); };
+  const own = (id) => ends[id] || (/^(s1i|ret)-/.test(id) ? ['recording'] : []), of = (l) => { if (!known.has(l)) { known.set(l, new Set()); known.set(l, new Set([...own(l.b), ...next(l).flatMap((z) => [...of(z)])])); } return known.get(l); };
   for (const l of live) if (!of(l).size) l.stop = true;
   const into = new Set(live.map((l) => l.b)), out = new Set(live.map((l) => l.a)), rows = new Set([...into, ...Object.keys(ends)]);
   for (const id of rows) { const all = new Set([...own(id), ...live.filter((l) => l.a === id).flatMap((l) => [...of(l)])]), mine = own(id); if (/^(s1i|ret)-/.test(id)) continue; add(id, { ...(mine.length && { ends: mine }), ...(into.has(id) && !out.has(id) && !mine.length && { stop: true }), ...(into.has(id) && mine.length && !all.has('Main') && { tag: mine[0] }) }); }
@@ -82,7 +82,7 @@ function reach(links, ends, add) {
 // Groups are the four Subs and every aux that is set to work as a group (busmode 0.5; the right half of a pair is left out).
 // The way out: channels -> (a group) -> Main of the 32 -> two AVB channels -> Main output of the 24R. ch = which channels reach the Main, and through which groups.
 export function mainBy(con) {
-  const c32 = con, ch = {}; for (const c of c32.channels) { const by = [...(c.aux || []).map((i) => c32.aux?.find((x) => x.n === i)).filter((x) => x?.group && !/^Ax \d+$/.test(x.name || '')), ...(c.subs || []).map((i) => c32.sub?.find((x) => x.n === i))].filter((x) => x?.toMain); if (c.toMain || by.length) ch[c.n] = c.toMain ? [] : [...new Set(by.map((x) => (x.name || `група ${x.n}`) + (x.mute ? ' (mute)' : '')))]; }
+  const c32 = con, ch = {}; for (const c of c32.channels) { const by = [...(c.aux || []).map((i) => c32.aux?.find((x) => x.n === i)).filter((x) => x?.group && !/^Ax \d+$/.test(x.name || '')), ...(c.subs || []).map((i) => c32.sub?.find((x) => x.n === i))].filter((x) => x?.toMain); if (c.toMain || by.length) ch[c.n] = c.toMain ? [] : [...new Set(by.map((x) => (x.name || `group ${x.n}`) + (x.mute ? ' (mute)' : '')))]; }
   return ch;
 }
 function mainOf(c32, r24) {
@@ -94,10 +94,10 @@ function mainOf(c32, r24) {
 // Studio One beside the same columns: AVB -> its inputs, its outputs -> USB -> the 32. Its cables are kept apart (s1.links), so the picture of a service does not change.
 function studio({ c32, r24, sr, song, links, colour, max }) {
   const out = [], cable = (a, b, kind, c, x = {}) => out.push({ a, b, kind, c, ...x }), ways = waysOf(c32, sr), fed = new Set(links.filter((l) => l.b.startsWith('usb-')).map((l) => l.b));
-  const where = (p) => (p.usb ? `USB ${p.usb}` : p.avb ? `AVB ${p.avb} към мрежата` : 'колоните на iMac-а');
-  const ins = song.ins.map((x) => { const id = `s1i-${x.n}`; let c = 0; for (const p of x.ports) if (p.avb && p.avb <= max.avb) { c ||= colour[`avb-${p.avb}`] || 0; cable(`avb-${p.avb}`, id, 'avb', colour[`avb-${p.avb}`] || 0, { pb: `${id}#${p.leg}` }); } else if (p.usb && channel(c32?.usbSend[p.usb])) { const n = c32.usbSend[p.usb]; c ||= colour[`c32-${n}`] || n; cable(`c32-${n}`, id, 'usb', colour[`c32-${n}`] || n, { pb: `${id}#${p.leg}`, rec: p.usb }); } return { id, n: x.n, name: x.name, c, on: x.ports.length > 0, legs: x.ports.map((p) => p.leg), src: x.ports[0] && (x.ports[0].avb ? 'avb' : 'usb'), lay: ['', ...['avb', 'usb'].map((k) => x.ports.filter((p) => (k === 'avb' ? p.avb : !p.avb)).map((p) => p[k] || 'iMac').join('/')), ''], said: saidWay(x.name)?.words, problem: wrongWay(x) || undefined, from: x.ports.map((p) => (p.usb ? `USB ${p.usb} от 32-ката` : p.avb ? `AVB ${p.avb}` : 'микрофона на iMac-а')) }; });
+  const where = (p) => (p.usb ? `USB ${p.usb}` : p.avb ? `AVB ${p.avb} to the network` : 'the speakers of the iMac');
+  const ins = song.ins.map((x) => { const id = `s1i-${x.n}`; let c = 0; for (const p of x.ports) if (p.avb && p.avb <= max.avb) { c ||= colour[`avb-${p.avb}`] || 0; cable(`avb-${p.avb}`, id, 'avb', colour[`avb-${p.avb}`] || 0, { pb: `${id}#${p.leg}` }); } else if (p.usb && channel(c32?.usbSend[p.usb])) { const n = c32.usbSend[p.usb]; c ||= colour[`c32-${n}`] || n; cable(`c32-${n}`, id, 'usb', colour[`c32-${n}`] || n, { pb: `${id}#${p.leg}`, rec: p.usb }); } return { id, n: x.n, name: x.name, c, on: x.ports.length > 0, legs: x.ports.map((p) => p.leg), src: x.ports[0] && (x.ports[0].avb ? 'avb' : 'usb'), lay: ['', ...['avb', 'usb'].map((k) => x.ports.filter((p) => (k === 'avb' ? p.avb : !p.avb)).map((p) => p[k] || 'iMac').join('/')), ''], said: saidWay(x.name)?.words, problem: wrongWay(x) || undefined, from: x.ports.map((p) => (p.usb ? `USB ${p.usb} from the SL32` : p.avb ? `AVB ${p.avb}` : 'the microphone of the iMac')) }; });
   const other = []; const listens = (k) => [...(c32?.channels || []).filter((x) => x.usb === k && x.src === 'usb').map((x) => `c32-${x.n}`), ...(c32?.returns || []).filter((x) => (x.usb === k || x.usb2 === k) && x.src === 'usb').map((x) => `ret-${x.n}`)], heard = {};
-  const outs = song.outs.map((x) => { const id = `s1o-${x.n}`, to = x.ports.filter((p) => p.usb), hit = to.flatMap((p) => listens(p.usb))[0], c = to.length ? (hit?.startsWith('c32-') ? Number(hit.slice(4)) : (x.n * 5) % 32 + 1) : 0; for (const p of to) { cable(id, `usb-${p.usb}`, 'usb', c, { pa: `${id}#${p.leg}` }); (heard[p.usb] ??= []).push({ n: x.n, name: x.name, c }); } for (const p of x.ports) if (!p.usb) other.push({ n: p.avb || p.mac, bus: p.avb ? 'avb' : 'mac', out: id, leg: p.leg, name: x.name, ids: p.avb ? fromMac({ c32, r24 }, p.avb) : [], to: p.avb ? fromMac({ c32, r24 }, p.avb).map(sayId) : ['колоните на iMac-а'] }); return { id, n: x.n, name: x.name, c, on: x.ports.length > 0, legs: x.ports.map((p) => p.leg), tracks: x.tracks, to: x.ports.map(where) }; });
+  const outs = song.outs.map((x) => { const id = `s1o-${x.n}`, to = x.ports.filter((p) => p.usb), hit = to.flatMap((p) => listens(p.usb))[0], c = to.length ? (hit?.startsWith('c32-') ? Number(hit.slice(4)) : (x.n * 5) % 32 + 1) : 0; for (const p of to) { cable(id, `usb-${p.usb}`, 'usb', c, { pa: `${id}#${p.leg}` }); (heard[p.usb] ??= []).push({ n: x.n, name: x.name, c }); } for (const p of x.ports) if (!p.usb) other.push({ n: p.avb || p.mac, bus: p.avb ? 'avb' : 'mac', out: id, leg: p.leg, name: x.name, ids: p.avb ? fromMac({ c32, r24 }, p.avb) : [], to: p.avb ? fromMac({ c32, r24 }, p.avb).map(sayId) : ['the speakers of the iMac'] }); return { id, n: x.n, name: x.name, c, on: x.ports.length > 0, legs: x.ports.map((p) => p.leg), tracks: x.tracks, to: x.ports.map(where) }; });
   // From USB on: solid = the 32 plays this path now, dotted = the number is set there, but the channel listens to something else.
   for (const w of ways) w.usb.forEach((k, i) => { if (w.ready && !fed.has(`usb-${k}`)) cable(`usb-${k}`, w.id, 'usb', heard[k]?.[0].c || 0, w.stereo ? { pb: `${w.id}#${i}` } : {}); else if (!w.by) cable(`usb-${k}`, w.id, 'usb', heard[k]?.[0].c || 0, { idle: true, ...(w.stereo && { pb: `${w.id}#${i}` }) }); });
   // Inside Studio One: an input is recorded on a track, a track plays into an output. Two separate ways (#in, #out): what is being recorded does not come out by itself.

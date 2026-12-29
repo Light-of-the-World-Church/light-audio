@@ -2,7 +2,7 @@
 // The device then keeps a random key; here only its hash is stored, outside Dropbox. Plain http: good enough for looking, NOT for control.
 import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const hash = (t) => crypto.createHash('sha256').update(t).digest('hex');
-export const ROLES = { view: 'доброволец', music: 'музикант', team: 'техник' };
+export const ROLES = { view: 'volunteer', music: 'musician', team: 'technician' };
 const plainIp = (a) => String(a || '').replace(/^::ffff:/, '');
 export const isLoopback = (a) => ['127.0.0.1', '::1'].includes(plainIp(a));
 // The church network: a private address on a real network port. The AVB network (169.254.x.x) and VPN tunnels are left out on purpose.
@@ -14,16 +14,16 @@ export class Access {
   #save() { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.devices, null, 1), { mode: 0o600 }); }
   key(req) { return /(?:^|;\s*)nb=([A-Za-z0-9_-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1] || null; }
   who(req) {
-    if (isLoopback(req.socket.remoteAddress)) return { role: 'owner', name: 'този Мак' };
+    if (isLoopback(req.socket.remoteAddress)) return { role: 'owner', name: 'this Mac' };
     const t = this.key(req); const d = t && this.devices.find((x) => x.key === hash(t)); if (!d) return null;
     if (this.now() - (d.seen || 0) > 3600000) { d.seen = this.now(); this.#save(); } return { role: d.role, name: d.name, id: d.id };
   }
   newCode(role) { if (!ROLES[role]) return null; this.code = { code: String(crypto.randomInt(0, 1e6)).padStart(6, '0'), role, until: this.now() + 600000 }; this.wrong = 0; return { ...this.code }; }
   pair(code, name) {
-    if (this.now() < this.until) return { error: 'Твърде много опити. Изчакай една минута.' };
+    if (this.now() < this.until) return { error: 'Too many tries. Wait a minute.' };
     const c = this.code; const good = c && this.now() < c.until && crypto.timingSafeEqual(Buffer.from(hash(String(code))), Buffer.from(hash(c.code)));
-    if (!good) { if (++this.wrong >= 5) { this.code = null; this.wrong = 0; this.until = this.now() + 60000; } return { error: 'Кодът не е верен или е изтекъл. Поискай нов от човека при Мака.' }; }
-    this.code = null; const key = crypto.randomBytes(32).toString('base64url'); const d = { id: crypto.randomBytes(6).toString('hex'), name: String(name || '').trim().slice(0, 40) || 'без име', role: c.role, key: hash(key), added: this.now(), seen: this.now() };
+    if (!good) { if (++this.wrong >= 5) { this.code = null; this.wrong = 0; this.until = this.now() + 60000; } return { error: 'The code is wrong or has run out. Ask the person at the Mac for a new one.' }; }
+    this.code = null; const key = crypto.randomBytes(32).toString('base64url'); const d = { id: crypto.randomBytes(6).toString('hex'), name: String(name || '').trim().slice(0, 40) || 'no name', role: c.role, key: hash(key), added: this.now(), seen: this.now() };
     this.devices.push(d); this.#save(); return { key, device: d };
   }
   list() { return this.devices.map(({ id, name, role, added, seen }) => ({ id, name, role, added, seen })); }

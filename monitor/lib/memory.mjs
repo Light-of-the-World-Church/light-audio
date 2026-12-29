@@ -41,32 +41,32 @@ export class Memory {
     retry(); const by = {}; for (const p of this.pending.splice(0)) (by[p.day] ??= []).push(p.line);
     for (const [day, lines] of Object.entries(by)) if (!attempt('diary', () => {
       const f = path.join(this.dir, 'diary', `${day}.md`); fs.mkdirSync(path.dirname(f), { recursive: true });
-      if (!fs.existsSync(f)) fs.writeFileSync(f, `# Дневник на „Светлина - Аудио“, ${day}\n\nПише го програмата. Claude го чете, за да мисли по него. Нищо по системата не е променяно от нея.\n\n`);
+      if (!fs.existsSync(f)) fs.writeFileSync(f, `# Diary of Svetlina Audio, ${day}\n\nWritten by the program. Claude reads it to think about it. The program changed nothing in the system.\n\n`);
       fs.appendFileSync(f, lines.join('\n') + '\n');
     })) this.pending = [...lines.map((line) => ({ day, line })), ...this.pending].slice(-20000); // nothing is lost: it is written when the disk takes it again
   }
 
   // --- questions: for a person, or for Claude to look up
-  ask(id, text, { why = '', to = 'човек' } = {}, t = new Date()) {
+  ask(id, text, { why = '', to = 'a person' } = {}, t = new Date()) {
     if (this.questions.some((q) => q.id === id)) return;
-    this.questions.push({ id, text, why, to, asked: t.toISOString(), answer: null }); this.#save('questions.json', this.questions); this.note('Въпрос', text, t);
+    this.questions.push({ id, text, why, to, asked: t.toISOString(), answer: null }); this.#save('questions.json', this.questions); this.note('Question', text, t);
   }
   answer(id, text) {
     const q = this.questions.find((x) => x.id === id); if (!q) return false;
-    q.answer = String(text).slice(0, 2000); q.answered = new Date().toISOString(); this.#save('questions.json', this.questions); this.note('Отговор', `${q.text} → ${q.answer}`); return true;
+    q.answer = String(text).slice(0, 2000); q.answered = new Date().toISOString(); this.#save('questions.json', this.questions); this.note('Answer', `${q.text} → ${q.answer}`); return true;
   }
 
   // --- verdicts on alerts. "normal" holds only while the evidence stays the same.
   judge(alert, verdict, note = '') {
     this.feedback[alert.id] = { verdict, note: String(note).slice(0, 1000), evidence: alert.evidence, at: new Date().toISOString() };
-    this.#save('feedback.json', this.feedback); this.note('Преценка', `„${alert.title}“ → ${verdict === 'normal' ? 'нормално е' : 'проблем е'}${note ? ` (${note})` : ''}`);
+    this.#save('feedback.json', this.feedback); this.note('Verdict', `“${alert.title}” → ${verdict === 'normal' ? 'it is normal' : 'it is a problem'}${note ? ` (${note})` : ''}`);
   }
   verdictFor(alert) { const f = this.feedback[alert.id]; return f && f.evidence === alert.evidence ? f.verdict : null; }
 
   // --- every problem the program has found, with what people and Claude say about it. Claude reads issues.json when the user asks.
-  seen(a, t = new Date()) { const i = (this.issues[a.id] ??= { id: a.id, first: t.toISOString(), times: 0, comments: [], solved: null }); i.title = a.title; i.where = a.where; i.level = a.level; i.evidence = a.evidence; i.last = t.toISOString(); i.times++; if (i.solved) { i.solved = null; this.note('Проблем', `Пак се появи: ${a.title}`, t); } this.#save('issues.json', this.issues); }
-  comment(id, text, by, t = new Date()) { const i = this.issues[id]; text = String(text || '').trim().slice(0, 2000); if (!i || !text) return false; i.comments.push({ at: t.toISOString(), by: String(by).slice(0, 40), text, about: i.title, evidence: i.evidence }); this.#save('issues.json', this.issues); this.note('Коментар', `${by} за „${i.title}“: ${text}`, t); return true; }
-  solve(id, by, t = new Date()) { const i = this.issues[id]; if (!i) return false; i.solved = i.solved ? null : { at: t.toISOString(), by }; this.#save('issues.json', this.issues); this.note('Проблем', `„${i.title}“ ${i.solved ? 'е отбелязан като решен' : 'пак е отворен'} (${by})`, t); return true; }
+  seen(a, t = new Date()) { const i = (this.issues[a.id] ??= { id: a.id, first: t.toISOString(), times: 0, comments: [], solved: null }); i.title = a.title; i.where = a.where; i.level = a.level; i.evidence = a.evidence; i.last = t.toISOString(); i.times++; if (i.solved) { i.solved = null; this.note('Problem', `Again: ${a.title}`, t); } this.#save('issues.json', this.issues); }
+  comment(id, text, by, t = new Date()) { const i = this.issues[id]; text = String(text || '').trim().slice(0, 2000); if (!i || !text) return false; i.comments.push({ at: t.toISOString(), by: String(by).slice(0, 40), text, about: i.title, evidence: i.evidence }); this.#save('issues.json', this.issues); this.note('Comment', `${by} about “${i.title}”: ${text}`, t); return true; }
+  solve(id, by, t = new Date()) { const i = this.issues[id]; if (!i) return false; i.solved = i.solved ? null : { at: t.toISOString(), by }; this.#save('issues.json', this.issues); this.note('Problem', `“${i.title}” ${i.solved ? 'is marked as solved' : 'is open again'} (${by})`, t); return true; }
 
   // --- learning what is usual
   learn(facts, day = dayOf()) {
@@ -93,10 +93,10 @@ export class Memory {
 export function factsOf(m, label) {
   if (!m) return [];
   const f = []; const add = (key, what, now, where = label) => f.push({ key: `${m.id}:${key}`, label: what, now: String(now), where });
-  add('project', 'проект', m.project);
-  for (const c of m.channels) { const n = `канал ${c.n}${c.name ? ` „${c.name}“` : ''}`; add(`ch${c.n}:in`, `вход на ${n}`, `${c.src} ${c[c.src]}`); add(`ch${c.n}:48v`, `48V на ${n}`, c.phantom ? 'вкл.' : 'изкл.'); add(`ch${c.n}:name`, `име на канал ${c.n}`, c.name || 'без име'); }
-  for (const g of [...m.aux, ...m.sub, ...m.fxbus]) if (g.name) add(`${g.path}:mute`, `mute на „${g.name}“`, g.mute ? 'вкл.' : 'изкл.');
-  for (const [k, v] of Object.entries(m.avbSend)) if (k <= 24) add(`avb${k}`, `AVB изпращане ${k}`, v ? `канал ${v}` : 'празно');
+  add('project', /*=word*/'project', m.project);
+  for (const c of m.channels) { const n = `channel ${c.n}${c.name ? ` “${c.name}”` : ''}`; add(`ch${c.n}:in`, `input of ${n}`, `${c.src} ${c[c.src]}`); add(`ch${c.n}:48v`, `48V of ${n}`, c.phantom ? 'on' : 'off'); add(`ch${c.n}:name`, `name of channel ${c.n}`, c.name || 'no name'); }
+  for (const g of [...m.aux, ...m.sub, ...m.fxbus]) if (g.name) add(`${g.path}:mute`, `mute of “${g.name}”`, g.mute ? 'on' : 'off');
+  for (const [k, v] of Object.entries(m.avbSend)) if (k <= 24) add(`avb${k}`, `AVB send ${k}`, v ? `channel ${v}` : 'empty');
   return f;
 }
 

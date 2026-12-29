@@ -1,5 +1,5 @@
 // ucnet.mjs: READ-ONLY live connection to a StudioLive console (UCNet, TCP 53000).
-// Every outgoing packet passes through allowed(). Parameter changes and scene recalls can not get out.
+// Every outgoing packet passes through allowed(). Parameter changes and scene recalls cannot get out.
 import { createRequire } from 'node:module';
 import { EventEmitter } from 'node:events';
 import dgram from 'node:dgram';
@@ -58,8 +58,8 @@ export class ConsoleLink extends EventEmitter {
       for (const [type, values] of Object.entries(groups)) if (MS_PATH[type]) values.forEach((v, i) => this.#set({ name: `${MS_PATH[type]}/ch${i + 1}/volume`, value: v }));
     });
     client.on('list', ({ name, strings }) => { if (!this.online || !LISTED.test(name) || isPrivate(name)) return; const old = this.flat.get(name); this.flat.set(name, { ...(old || {}), strings, listAt: Date.now() }); this.emit('list', { path: name, strings }); });
-    client.on('closed', () => this.#down('връзката прекъсна'));
-    const slow = setTimeout(() => { if (!this.online) this.#down('пултът не отговори навреме'); }, 20000);
+    client.on('closed', () => this.#down('the connection broke'));
+    const slow = setTimeout(() => { if (!this.online) this.#down('the console did not answer in time'); }, 20000);
     try {
       await client.connect({ clientName: 'AudioSystem read-only', clientDescription: 'Church audio monitor (read-only)', clientIdentifier: '169c221d37afa98c' });
       clearTimeout(slow);

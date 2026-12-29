@@ -8,7 +8,7 @@ const alike = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 && (a.star
 export function sameName(a, b) { const A = wordsOf(a), B = wordsOf(b); return !A.length || !B.length || /^(track|audio|channel|ch) ?\d*$/i.test(a) ? null : A.filter((x) => B.some((y) => alike(x, y))).length / A.length; }
 
 // What a console sends is a channel (1-32) or one of its mixes. 64 and 65 are Main left and right, 40-55 the aux mixes 1-16 (seen on both consoles, 2026-12-25); of the rest the name is not known.
-export const mixName = (con, v) => (v === 64 || v === 65 ? `Main ${v === 64 ? 'L' : 'R'}` : v >= 40 && v <= 55 ? con?.aux?.find((a) => a.n === v - 39)?.name || `Aux ${v - 39}` : 'микс');
+export const mixName = (con, v) => (v === 64 || v === 65 ? `Main ${v === 64 ? 'L' : 'R'}` : v >= 40 && v <= 55 ? con?.aux?.find((a) => a.n === v - 39)?.name || `Aux ${v - 39}` : 'mix');
 // One line for each track: which input it takes, over which bus and number, and which channel sends there.
 // wrong = its name says one thing and it takes another; none = nothing comes in, although it has a name; empty = no name and no input.
 export function tracksOf(song, { c32, r24 } = {}) {
