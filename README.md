@@ -27,8 +27,9 @@ Two halves, and it is good to know which one you are looking at.
 **The detailed half** (every cable, the levels at three points, the draft, the check of the recording) was drawn for our five devices:
 
 ```
-microphones → StudioLive 24R (stage) → AVB → Mac: SuperRack Performer → USB → StudioLive 32 (hall) → AVB → 24R → crossover → speakers
-                                                                                        and Studio One, which records
+microphones → StudioLive 24R (stage) → AVB → Mac: SuperRack Performer
+            → USB → StudioLive 32 (hall) → AVB → 24R → crossover → speakers
+and on the Mac also Studio One, which records
 ```
 
 - **You have something close to this:** most of it will work for you.
