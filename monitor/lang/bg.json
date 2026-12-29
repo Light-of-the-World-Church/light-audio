@@ -531,7 +531,9 @@
   "/Nobody here has tried": "/Тук никой не го е пробвал",
   "/pc: 32 in\\n": "/pc: 32 входа\\n",
   "/Find out how “box” \\(Another box\\) can be read": "/Разбери как може да се чете „box“ \\(Another box\\)",
-  "/not on yours": "/не на твоя"
+  "/not on yours": "/не на твоя",
+  "this program reads it": "програмата го чете",
+  "our own arrangement is not another building": "нашата подредба не е чужда сграда"
  },
  "lib/access.mjs": {
   "volunteer": "доброволец",
@@ -2984,6 +2986,7 @@
   "The program runs on a Mac and sees nothing inside another computer. A small helper would have to run there.": "Програмата върви на Мак и не вижда нищо вътре в друг компютър. Там трябва да върви малък помощник."
  },
  "lib/topology.mjs": {
+  "this program reads it": "програмата го чете",
   "this program can read it. It was tried on ours, not on yours": "програмата може да го чете. Пробвано е на нашия уред, не на твоя",
   "others have described how it is read. Nobody here has tried": "други са описали как се чете. Тук никой не го е пробвал",
   "nobody here knows how to read it yet": "тук още никой не знае как се чете",

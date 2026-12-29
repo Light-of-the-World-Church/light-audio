@@ -12,7 +12,7 @@ export function range(s) { if (s === undefined || s === null || s === '') return
 const span = (r) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`), size = (r) => r[1] - r[0] + 1, meet = (a, b) => a[0] <= b[1] && b[0] <= a[1], list = (x) => (Array.isArray(x) ? x : []), isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 // The channels of an aggregate device stand one part after the other: AVB 1–24 first, so USB 1 is number 25.
 export function joined(parts) { let i = 0, o = 0; return list(parts).map((p) => { const x = { by: p.by, in: p.in ? [i + 1, i + p.in] : null, out: p.out ? [o + 1, o + p.out] : null }; i += p.in || 0; o += p.out || 0; return x; }); }
-const SAYS = { tried: 'this program can read it. It was tried on ours, not on yours', described: 'others have described how it is read. Nobody here has tried', idea: 'nobody here knows how to read it yet', closed: 'it is not read. The screen says “I do not know”', none: 'it has no card yet' };
+const SAYS = { tried: 'this program can read it. It was tried on ours, not on yours', described: 'others have described how it is read. Nobody here has tried', idea: 'nobody here knows how to read it yet', closed: 'it is not read. The screen says “I do not know”', here: 'this program reads it', none: 'it has no card yet' };
 
 // The channels of one connection in words: what leaves, and what arrives if it is another number.
 export const channelsOf = (l) => (l.out && l.in && l.out !== l.in ? `${l.out} → ${l.in}` : l.out || (l.in ? `→ ${l.in}` : ''));
@@ -70,13 +70,14 @@ export function namesOf(T, at) { const D = T.devices || {}, parts = list(D[at.ma
 export function portOf(n, side, parts = OURS.parts) { let from = 0; for (const p of parts) { const many = p[side] || 0; if (n < from + many) return { [p.by]: n - from + 1 }; from += many; } return {}; }
 
 // What the page “Topology” draws: the study of the list, with what is seen of each device and each connection right now.
+// own = false: nobody has described another building, so these are the very devices on which it was tried.
 // chain = the path from lib/sound.mjs, song = what Studio One says of itself, state = what the readers tell (lib/readers.mjs)
 const NODE = { r24: 'r24', c32: 'c32', mac: 'mac', sr: 'sr' };
-export function mapOf(T, S, { chain = [], song = null, state = {}, off = false } = {}) {
+export function mapOf(T, S, { chain = [], song = null, state = {}, off = false, own = true } = {}) {
   const node = (id) => chain.find((n) => n.id === id), place = Object.fromEntries(Object.entries(S.fits.at).map(([p, id]) => [id, p])), D = T.devices || {};
   const look = (id) => { if (D[id]?.end) return { level: 'rest', say: '' }; if (off) return { level: 'rest', say: '' }; const p = place[id]; if (p === 'song') return song ? { level: 'ok', say: song.recording ? 'recording' : 'open' } : { level: 'unknown', say: '' }; if (p) { const n = node(NODE[p]); return { level: n?.level || 'unknown', say: n?.detail || '' }; } return state[id] ? { ...state[id] } : { level: 'unknown', say: '' }; };
   const cable = (from, to, by) => { const a = place[from], b = place[to], n = a === 'r24' && by === 'avb' && ['mac', 'sr', 'song'].includes(b) ? node('avb') : a === 'sr' && b === 'c32' && by === 'usb' ? node('usb') : a === 'c32' && b === 'r24' ? node('out') : null; return off || !n ? 'unknown' : n.level; };
   const roads = S.roads.map((r) => ({ what: r.what, whole: r.whole, layers: r.layers, steps: r.steps.map((s, i) => (s.link ? { link: s.link, level: s.link.some((l) => cable(r.steps[i - 1].id, r.steps[i + 1].id, l.by) === 'crit') ? 'crit' : 'unknown' } : { id: s.id, name: s.name, end: s.end, ...look(s.id) })) }));
-  const devices = S.read.map((r) => ({ ...r, does: D[r.id]?.does || '', on: D[r.id]?.on || null, layers: S.roads.flatMap((x) => x.steps).find((s) => s.id === r.id)?.layers || [], stops: S.stops.find((x) => x.id === r.id)?.what || [], ...look(r.id) }));
+  const devices = S.read.map((r) => ({ ...r, ...(!own && r.status === 'tried' && { says: SAYS.here }), does: D[r.id]?.does || '', on: D[r.id]?.on || null, layers: S.roads.flatMap((x) => x.steps).find((s) => s.id === r.id)?.layers || [], stops: S.stops.find((x) => x.id === r.id)?.what || [], ...look(r.id) }));
   return { name: S.name, wrong: S.wrong, ask: S.ask, work: S.work, computers: S.computers, roads, devices, fits: S.fits };
 }
