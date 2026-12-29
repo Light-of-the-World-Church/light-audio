@@ -1,0 +1,15 @@
+{
+ "name": "REAPER",
+ "kind": "recorder",
+ "status": "described",
+ "layers": [
+  "device inputs",
+  "tracks",
+  "Master",
+  "device outputs"
+ ],
+ "way": "OSC and a web page of its own, both switched on in its preferences.",
+ "source": [
+  "https://www.reaper.fm/sdk/osc/osc.php"
+ ]
+}

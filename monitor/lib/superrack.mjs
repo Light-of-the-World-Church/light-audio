@@ -2,11 +2,11 @@
 // The session also has a password table: it is not read.
 import fs from 'node:fs';
 import os from 'node:os';
-import path from 'node:path';
+import path from 'node:path'; import { OURS, portOf } from './topology.mjs';
 
 const LIVE = '/Users/Shared/Waves/SuperRack Performer/Sessions/CurrentSPRKP.dat';
 
-export function readSession(file = LIVE) {
+export function readSession(file = LIVE, parts = OURS.parts) {
   if (!fs.existsSync(file)) return null;
   const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr-copy-'));
@@ -20,10 +20,10 @@ export function readSession(file = LIVE) {
     for (const r of q('select o.obj_index i, sc.name from chainer c join object o on o.id=c.obj_id left join snapshot_chainer sc on sc.chainer_id=c.obj_id and sc.snapshot_id=-1 where o.obj_type=0'))
       if (r.name) racks[r.i] = { rack: r.i + 1, name: r.name, in: [], out: [], plugins: [] };
     for (const r of q('select * from routes')) {
-      // cluster 0 = racks, 10 = device inputs, 11 = device outputs. Device channels 0-23 = AVB 1-24, 24-87 = USB 1-64.
-      const dev = (n) => (n < 24 ? { avb: n + 1 } : { usb: n - 23 });
-      if (r.src_cluster_type === 10 && r.dst_cluster_type === 0 && racks[r.dst_cluster_type_index]) racks[r.dst_cluster_type_index].in.push({ ...dev(r.src_channel_index), leg: r.dst_channel_index });
-      if (r.src_cluster_type === 0 && r.dst_cluster_type === 11 && racks[r.src_cluster_type_index]) racks[r.src_cluster_type_index].out.push({ ...dev(r.dst_channel_index), leg: r.src_channel_index });
+      // cluster 0 = racks, 10 = device inputs, 11 = device outputs. How the channels of the device are divided stands in the topology: at us 0-23 = AVB 1-24, 24-87 = USB 1-64.
+      const dev = (n, side) => portOf(n, side, parts);
+      if (r.src_cluster_type === 10 && r.dst_cluster_type === 0 && racks[r.dst_cluster_type_index]) racks[r.dst_cluster_type_index].in.push({ ...dev(r.src_channel_index, 'in'), leg: r.dst_channel_index });
+      if (r.src_cluster_type === 0 && r.dst_cluster_type === 11 && racks[r.src_cluster_type_index]) racks[r.src_cluster_type_index].out.push({ ...dev(r.dst_channel_index, 'out'), leg: r.src_channel_index });
     }
     for (const p of q('select o.obj_index i, p.plugin_name n, p.disabled d, sp.bypass b from plug p join object o on o.id=p.chainer_id left join snapshot_plugin sp on sp.plug_id=p.id and sp.snapshot_id=-1 where o.obj_type=0 order by p.slot'))
       racks[p.i]?.plugins.push({ name: p.n, off: !!(p.d || p.b) });

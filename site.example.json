@@ -1,6 +1,7 @@
 {
   "about": "Copy to site.json and fill in what you know. Everything is optional. This file stays on your computer: git ignores site.json.",
   "consoles": { "c32": "192.0.2.52", "r24": null },
+  "devices": { "desk": { "host": "192.0.2.10" } },
   "avb": { "000A92FFFE000024": "r24", "000A92FFFE000032": "c32", "AAAAAAAAAAAA0000": "mac" },
   "recordings": "/Users/Shared/Recordings",
   "disk": "/"

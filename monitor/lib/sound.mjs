@@ -40,15 +40,20 @@ export function traceChannels(c32, r24, sr) {
   });
 }
 
-import { loopSpan } from './daw.mjs';
-export function assess({ c32, r24, mac = {}, sr, unusual = [], expectConsoles = true, flow = null, changes = [], loops = [], rec = null, unrecorded = null, daw = null, dropped = null, unwritten = null }) {
+import { loopSpan } from './daw.mjs'; import { OURS } from './topology.mjs';
+// The judgement was written for five places: the 24R, the 32, the Mac, SuperRack and Studio One (PLACES in lib/topology.mjs). In a building where one of them is missing,
+// what speaks of it is left out, so that nobody is warned about a console that they do not have. present = null: all five are here.
+const NEEDS = [[/^avb-|^path-avb$/, 'r24', 'mac'], [/^usb-missing$|^path-usb$/, 'mac', 'c32'], [/^sr3-missing$|^rate$|^path-mac$/, 'mac', 'sr'], [/^superrack-off$|^path-sr$/, 'sr'], [/^(not-recording|rec-)/, 'song'], [/^(offline-r24|clock-r24|path-r24)$/, 'r24'], [/^(offline-c32|clock-c32|path-c32|path-main)$/, 'c32'], [/^(signal-lost|main-lost|r24-main|path-out)/, 'c32', 'r24'], [/^path-(venu|amps)$/, 'c32', 'r24', 'mac', 'sr', 'song']];
+export const here = (id, present) => !present || NEEDS.every(([re, ...places]) => !re.test(id) || places.every((p) => present.has(p)));
+
+export function assess({ c32, r24, mac = {}, sr, unusual = [], expectConsoles = true, flow = null, changes = [], loops = [], rec = null, unrecorded = null, daw = null, dropped = null, unwritten = null, present = null, names = OURS }) {
   const A = [];
   const add = (a) => A.push({ sure: 'certain', steps: [], ...a });
   const dev = (n) => mac.devices?.find((d) => d.name === n);
   const running = mac.procs ? mac.procs.superrack !== null : null;
   const trace = traceChannels(c32, r24, sr);
   const usbCount = c32 ? c32.channels.filter((c) => c.src === 'usb').length : null;
-  const resting = running === false && !c32 && !r24;
+  const resting = running === false && !c32 && !r24 && (!present || ['c32', 'r24', 'sr'].some((p) => present.has(p)));
 
   // --- AVB: 24R -> Mac
   const live = mac.streams?.filter((s) => s.streaming).length;
@@ -62,9 +67,9 @@ export function assess({ c32, r24, mac = {}, sr, unusual = [], expectConsoles = 
 
   // --- Mac: aggregate device, USB, SuperRack
   if (mac.devices && !resting) {
-    if (!dev('StudioLive 32')) add({ id: 'usb-missing', level: 'crit', title: 'The Mac does not see the SL32 over USB', where: 'Mac → USB → SL32', why: 'The processed sound goes back to the SL32 through this very cable.', evidence: 'There is no “StudioLive 32” among the audio devices', steps: c32 ? ['The SL32 is on and answers. Check the USB cable between it and the Mac.', 'If the cable is in place, the connection may be stuck. A restart of the SL32 brings it back, but stops all sound: first switch off the amplifiers and tell the people.'] : ['Check that the SL32 is on and the USB cable is in place.'], simple: 'Check that the USB cable between the SL32 and the Mac is in place.', kb: 'knowledge/emergency-no-sound.md' });
-    if (!dev('SR3')) add({ id: 'sr3-missing', level: 'crit', title: 'The aggregate device SR3 is missing', where: 'Mac, Audio MIDI Setup', why: 'SuperRack takes and sends the sound through SR3.', evidence: 'There is no “SR3” among the audio devices', steps: ['Open Audio MIDI Setup and only look whether SR3 is in the list.'], kb: 'system/mac-audio.md' });
-    const off = ['SR3', 'StudioLive 32', 'Audio iMac:Ethernet'].map(dev).filter((d) => d && d.rate !== 48000);
+    if (names.usb && !dev(names.usb)) add({ id: 'usb-missing', level: 'crit', title: 'The Mac does not see the SL32 over USB', where: 'Mac → USB → SL32', why: 'The processed sound goes back to the SL32 through this very cable.', evidence: `There is no “${names.usb}” among the audio devices`, steps: c32 ? ['The SL32 is on and answers. Check the USB cable between it and the Mac.', 'If the cable is in place, the connection may be stuck. A restart of the SL32 brings it back, but stops all sound: first switch off the amplifiers and tell the people.'] : ['Check that the SL32 is on and the USB cable is in place.'], simple: 'Check that the USB cable between the SL32 and the Mac is in place.', kb: 'knowledge/emergency-no-sound.md' });
+    if (names.sr && !dev(names.sr)) add({ id: 'sr3-missing', level: 'crit', title: `The aggregate device ${names.sr} is missing`, where: 'Mac, Audio MIDI Setup', why: `SuperRack takes and sends the sound through ${names.sr}.`, evidence: `There is no “${names.sr}” among the audio devices`, steps: [`Open Audio MIDI Setup and only look whether ${names.sr} is in the list.`], kb: 'system/mac-audio.md' });
+    const off = [names.sr, names.usb, names.avb].map(dev).filter((d) => d && d.rate !== 48000);
     if (off.length) add({ id: 'rate', level: 'crit', title: 'Different sample rates', where: 'Mac', why: 'Everything on the way works at 48 kHz. Another value stops the sound or breaks it up.', evidence: off.map((d) => `${d.name}: ${d.rate} Hz`).join(', '), steps: ['Look at the rate in Audio MIDI Setup.'], kb: 'system/mac-audio.md' });
   }
   if (running === false && c32 && usbCount) add({ id: 'superrack-off', level: 'crit', title: 'SuperRack is not running', where: 'Mac', why: `${usbCount} channels of the SL32 wait for sound from SuperRack.`, evidence: 'The program is not open', steps: ['Open SuperRack Performer and wait for the session to load.'], kb: 'system/mac-audio.md' });
@@ -127,18 +132,22 @@ export function assess({ c32, r24, mac = {}, sr, unusual = [], expectConsoles = 
   const TELL = 'Tell the technician.', EASY = { 'offline-c32': 'If the console is off, this is normal.', 'offline-r24': 'If the console is off, this is normal.', 'main-mute': 'Tell the technician at once: Main is muted.', 'r24-main-mute': 'Tell the technician at once: Main on the 24R is muted.', sip: 'Do not press Solo on any channel.', 'superrack-off': 'Tell the technician: SuperRack is not running.', 'not-recording': 'Start the recording in Studio One, if you record today.' };
   for (const a of A) { const h = HALL[a.id] || (/^(rec-|unusual-)/.test(a.id) ? none : ''); if (h) a.hall = h; if (!a.simple) a.simple = EASY[a.id] || (/^clock-/.test(a.id) ? 'Wait a minute. If it stays like this, tell the technician.' : /^(band|group)-/.test(a.id) ? 'If the song has begun, unmute the group on the SL32.' : /^closed-/.test(a.id) ? 'If this person should be heard, open their channel.' : TELL); }
 
-  A.sort((x, y) => LEVEL[y.level] - LEVEL[x.level]);
-  return { id: 'sound', title: 'Sound', resting, trace, alerts: A, chain: chain({ c32, r24, mac, sr, running, live, avbErr, resting }), ...headline(A, { resting, mac, c32, r24 }) };
+  const all = A.filter((a) => here(a.id, present)).sort((x, y) => LEVEL[y.level] - LEVEL[x.level]), path = chain({ c32, r24, mac, sr, running, live, avbErr, resting, names }).filter((n) => here(`path-${n.id}`, present));
+  return { id: 'sound', title: 'Sound', resting, trace, alerts: all, chain: path, ...headline(all, { resting, mac, c32, r24, chain: path, present }) };
 }
 
 // The 24R's Main must read exactly the two AVB channels on which the 32 sends its Main (64 = left, 65 = right).
 export function mainLink(c32, r24) { const sent = Object.entries(c32.avbSend).filter(([, v]) => v === 64 || v === 65).map(([k]) => Number(k)); const got = r24.main?.avbIn || []; return r24.main?.external === true && got.length === 2 && got[0] !== got[1] && got.every((x) => sent.includes(x)); }
 
 // accepted = how many serious things a person has already called normal. They stay in the list, but no longer decide the first sentence.
-export function headline(A, { resting, mac, c32, r24 }, accepted = 0) {
+export function headline(A, { resting, mac, c32, r24, chain = [], present = null }, accepted = 0) {
   if (resting) return { level: 'rest', headline: 'The system is resting' };
   const crit = A.filter((a) => a.level === 'crit');
   if (crit.length) return { level: 'crit', headline: crit[0].title };
+  if (present && present.size < 5) { // another arrangement: only what is really read may be called fine
+    const seen = chain.filter((n) => n.level === 'ok').length, n = A.filter((a) => a.level === 'warn').length; if (!seen) return { level: 'unknown', headline: 'I cannot read anything of this system yet' };
+    return n || seen < chain.length ? { level: 'warn', headline: n ? `${n === 1 ? 'One thing needs' : `${n} things need`} attention` : 'I see only a part of the system' } : { level: 'ok', headline: 'What I can read is fine' };
+  }
   if (!mac.streams && !mac.devices && !c32 && !r24) return { level: 'unknown', headline: 'Still collecting data' };
   const pathKnown = mac.streams && mac.avbErrors && mac.devices && c32 && r24 && c32.clock === 1 && r24.clock === 1;
   if (!pathKnown) return { level: 'warn', headline: 'I see only a part of the system' };
@@ -146,7 +155,7 @@ export function headline(A, { resting, mac, c32, r24 }, accepted = 0) {
   return warn ? { level: 'warn', headline: `The path is whole as far as the crossover. ${warn === 1 ? 'One thing needs' : `${warn} things need`} attention` } : { level: 'ok', headline: accepted ? 'Nothing new. Only what was accepted as normal remains' : 'The path is whole as far as the crossover' };
 }
 
-function chain({ c32, r24, mac, sr, running, live, avbErr, resting }) {
+function chain({ c32, r24, mac, sr, running, live, avbErr, resting, names }) {
   const d = (n) => mac.devices?.find((x) => x.name === n);
   const u = resting ? 'rest' : 'unknown';
   const node = (id, title, level, detail) => ({ id, title, level, detail });
@@ -157,9 +166,9 @@ function chain({ c32, r24, mac, sr, running, live, avbErr, resting }) {
   return [
     node('r24', '24R', r24 ? (r24.clock !== undefined && r24.clock !== 1 ? 'warn' : 'ok') : u, r24 ? (r24.clock !== undefined && r24.clock !== 1 ? 'no stable AVB clock' : `scene “${r24.scene}”`) : 'no connection'),
     node('avb', 'AVB', avb, avbErr ? 'errors on the streams' : mac.streams && live === AVB_STREAMS_EXPECTED && !avbProof ? 'The Mac says “runs”, but it is not confirmed' : mac.streams ? `${live} of ${AVB_STREAMS_EXPECTED} streams` : 'no data'),
-    node('mac', 'Mac', mac.devices ? (d('SR3')?.rate === 48000 ? 'ok' : 'crit') : u, mac.devices ? (d('SR3') ? `SR3 at ${d('SR3').rate / 1000} kHz` : 'SR3 is missing') : 'no data'),
+    node('mac', 'Mac', mac.devices && names.sr ? (d(names.sr)?.rate === 48000 ? 'ok' : 'crit') : u, mac.devices && names.sr ? (d(names.sr) ? `${names.sr} at ${d(names.sr).rate / 1000} kHz` : `${names.sr} is missing`) : 'no data'),
     node('sr', 'SuperRack', running === null ? u : running ? 'ok' : resting ? 'rest' : 'crit', running ? (sr?.snapshot ? `snapshot “${sr.snapshot}”` : 'works') : running === false ? 'not running' : 'no data'),
-    node('usb', 'USB', mac.devices ? (d('StudioLive 32') ? 'ok' : resting ? 'rest' : 'crit') : u, mac.devices ? (d('StudioLive 32') ? 'The Mac sees the SL32' : 'no connection') : 'no data'),
+    node('usb', 'USB', mac.devices && names.usb ? (d(names.usb) ? 'ok' : resting ? 'rest' : 'crit') : u, mac.devices && names.usb ? (d(names.usb) ? 'The Mac sees the SL32' : 'no connection') : 'no data'),
     node('c32', 'SL32', c32 ? (c32.clock !== undefined && c32.clock !== 1 ? 'warn' : 'ok') : u, c32 ? (c32.clock !== undefined && c32.clock !== 1 ? 'no stable AVB clock' : `scene “${c32.scene}”`) : 'no connection'),
     node('main', 'Main 32', c32?.main ? (c32.main.mute ? 'crit' : 'ok') : u, c32?.main ? (c32.main.mute ? 'muted' : `fader ${Math.round(c32.main.fader)}`) : 'no data'),
     node('out', '24R output', r24?.main ? (r24.main.mute || (c32 && !mainLink(c32, r24)) ? 'crit' : c32 ? 'ok' : u) : u, r24?.main ? (r24.main.mute ? 'muted' : c32 && !mainLink(c32, r24) ? 'does not take Main' : `Main from AVB ${r24.main.avbIn.slice().sort((x, y) => x - y).join('/')}`) : 'no connection'),

@@ -41,7 +41,7 @@ export class Memory {
     retry(); const by = {}; for (const p of this.pending.splice(0)) (by[p.day] ??= []).push(p.line);
     for (const [day, lines] of Object.entries(by)) if (!attempt('diary', () => {
       const f = path.join(this.dir, 'diary', `${day}.md`); fs.mkdirSync(path.dirname(f), { recursive: true });
-      if (!fs.existsSync(f)) fs.writeFileSync(f, `# Diary of Svetlina Audio, ${day}\n\nWritten by the program. Claude reads it to think about it. The program changed nothing in the system.\n\n`);
+      if (!fs.existsSync(f)) fs.writeFileSync(f, `# Diary of Light Audio, ${day}\n\nWritten by the program. Claude reads it to think about it. The program changed nothing in the system.\n\n`);
       fs.appendFileSync(f, lines.join('\n') + '\n');
     })) this.pending = [...lines.map((line) => ({ day, line })), ...this.pending].slice(-20000); // nothing is lost: it is written when the disk takes it again
   }

@@ -1,9 +1,9 @@
 // test-new.mjs: what the look of 28.12.2026 and its engine must keep. Nothing real is touched, no network besides this Mac.
 //   node --test test-new.mjs
-import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import vm from 'node:vm'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import vm from 'node:vm'; import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { flatten, dropPrivate, consoleModel } from './lib/state.mjs'; import { patchOf, mainBy } from './lib/patch.mjs'; import { whatIf, applyChanges, allToNetwork, sayChange } from './lib/whatif.mjs'; import { hearsOf, heardOn, loopsOf } from './lib/loops.mjs'; import { cardOf, cards } from './lib/card.mjs';
-import { days, linesOf, storyOf, quietOff, dayOf, titleOf } from './lib/day.mjs'; import { WiringLog, wiringOf, allWires, differAll, diffWiring } from './lib/wiring.mjs'; import { stamp } from './lib/version.mjs'; import { lanAddresses, ROLES } from './lib/access.mjs';
-import { site } from './lib/site.mjs'; import { inventory, sources } from './tools/ui-inventory.mjs'; import { askAll, lost } from './tools/api-shape.mjs'; import { translate, dictionary, check, build, sameRules } from './tools/lang.mjs';
+import { days, linesOf, storyOf, quietOff, dayOf, titleOf } from './lib/day.mjs'; import { WiringLog, wiringOf, allWires, differAll, diffWiring } from './lib/wiring.mjs'; import { stamp, partsHash } from './lib/version.mjs'; import { study, loadCards, namesOf, portOf, OURS, PLACES } from './lib/topology.mjs'; import { Readers, findReaders, FOLDER } from './lib/readers.mjs'; import { table, draw, words } from './tools/topology.mjs'; import { lanAddresses, ROLES } from './lib/access.mjs';
+import { site } from './lib/site.mjs'; import { headline } from './lib/sound.mjs'; import { inventory, sources } from './tools/ui-inventory.mjs'; import { askAll, lost } from './tools/api-shape.mjs'; import { translate, dictionary, check, build, sameRules } from './tools/lang.mjs';
 site.avb = { '000A92FFFE000024': 'r24', '000A92FFFE000032': 'c32', AAAAAAAAAAAA0000: 'mac' }; // the numbers of the invented consoles, whatever site.json says
 const HERE = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(HERE, ...p), text = (f) => fs.readFileSync(at(f), 'utf8'), golden = (f) => JSON.parse(text(`golden/${f}.json`));
 const R = JSON.parse(text('replay/incident-2026-12-22.json')), load = (f, id) => f && consoleModel(dropPrivate(flatten(JSON.parse(fs.readFileSync(at('replay/snapshots', f), 'utf8')).state.internal)), id);
@@ -254,7 +254,7 @@ test('web: three modes, each with its own page and no more than it needs', { ski
   });
 });
 test('version: a change in app/ makes a new version also for the program that runs now', () => {
-  const d = tmp(); for (const s of ['lib', 'ui', 'app']) fs.mkdirSync(path.join(d, s)); fs.writeFileSync(path.join(d, 'server.mjs'), '1'); fs.writeFileSync(path.join(d, 'ui/index.html'), '1'); const a = stamp(d).v; fs.writeFileSync(path.join(d, 'ui/pages.js'), '// sign'); assert.notEqual(stamp(d).v, a); fs.rmSync(d, { recursive: true }); assert.match(text('tools/release.mjs'), /appHash/);
+  const d = tmp(); for (const s of ['lib', 'ui', 'app']) fs.mkdirSync(path.join(d, s)); fs.writeFileSync(path.join(d, 'server.mjs'), '1'); fs.writeFileSync(path.join(d, 'ui/index.html'), '1'); const a = stamp(d).v; fs.writeFileSync(path.join(d, 'ui/pages.js'), '// sign'); assert.notEqual(stamp(d).v, a); fs.rmSync(d, { recursive: true }); assert.match(text('tools/release.mjs'), /appHash/); assert.match(text('tools/release.mjs'), /lib\/sign\.mjs[^\n]*partsHash/); assert.match(partsHash(at('.')), /^\w{12}$/);
 });
 // ---------- the demo ----------
 // On 2026-12-29 the first demo wrote its invented consoles among the real last-seen state. So: an empty home folder has to stay empty.
@@ -267,6 +267,81 @@ test('demo: an invented church in its own folder, nothing is written or read in 
     const r = await get('/api/recordings'); assert.deepEqual(r.places, [], 'no real recordings are listed');
   } finally { p.kill(); await new Promise((r) => p.once('exit', r)); }
   assert.deepEqual(fs.readdirSync(home), []); const own = fs.readdirSync(work); assert.equal(own.length, 1); assert.match(own[0], /^audio-demo-/); for (const d of [home, work]) fs.rmSync(d, { recursive: true });
+});
+// ---------- the topology: another building, other devices ----------
+const CARDS = loadCards(), EX = JSON.parse(text('topology.example.json')), small = (x = {}) => ({ name: 'A small hall', devices: { desk: { card: 'behringer-x32-midas-m32' }, hall: { end: 'the people' }, ...x.devices }, links: [{ from: 'desk', to: 'hall', by: 'analog' }, ...(x.links || [])], flows: [{ what: 'voices', goes: ['desk', 'hall'] }, ...(x.flows || [])] });
+test('topology: every card says honestly whether it was tried, and one that was described says by whom', () => {
+  for (const [id, c] of Object.entries(CARDS.cards)) {
+    assert.ok(c.name && c.way, id); assert.ok(['console', 'stagebox', 'computer', 'program', 'recorder', 'stream', 'player', 'processor', 'network'].includes(c.kind), id); assert.ok(['tried', 'described', 'idea', 'closed'].includes(c.status), id); assert.ok(c.layers.length >= 2, id);
+    if (c.status === 'tried') { assert.match(c.on, /\d/, `${id}: on which version`); for (const f of c.reader) assert.ok(fs.existsSync(at(f)), `${id}: ${f}`); } else assert.ok(!c.reader, `${id} is not read, so it names no reader`);
+    if (c.status === 'described') { assert.ok(c.source.length, `${id} has no source`); for (const u of c.source) assert.match(u, /^https:\/\//); }
+  }
+  for (const [k, l] of Object.entries(CARDS.kinds)) { assert.ok(l.name && l.way, k); if (l.status === 'described') assert.ok(l.source.length, k); for (const f of l.reader || []) assert.ok(fs.existsSync(at(f)), f); }
+  for (const p of Object.values(PLACES)) assert.equal(CARDS.cards[p]?.status, 'tried', p);
+});
+test('topology: the example is our arrangement: nothing to correct, five places, and the same names and numbers that the program has without a list', () => {
+  const S = study(EX, CARDS); assert.deepEqual([S.wrong, S.fits.missing, S.fits.more, S.work], [[], [], [], []]); assert.deepEqual(namesOf(EX, S.fits.at), OURS);
+  assert.deepEqual(S.computers[0].parts.map((p) => p.in), [[1, 24], [25, 88]]); assert.equal(S.roads[0].devices, 4, 'the sound goes through the 24R twice, it is one device'); assert.equal(S.stops[0].id, 'stage');
+  assert.deepEqual([0, 23, 24, 87, 88].map((n) => portOf(n, 'in')), [{ avb: 1 }, { avb: 24 }, { usb: 1 }, { usb: 64 }, {}]); assert.deepEqual(portOf(0, 'in', [{ by: 'usb', in: 32, out: 32 }, { by: 'dante', in: 64, out: 64 }]), { usb: 1 }); assert.deepEqual(portOf(40, 'out', [{ by: 'usb', in: 32, out: 32 }, { by: 'dante', in: 64, out: 64 }]), { dante: 9 });
+});
+test('topology: what is wrong in a list is said with the place where it is', () => {
+  const say = (T) => study(T, CARDS).wrong.join('\n'); assert.match(say({}), /no devices/); assert.match(say(null), /no devices/); assert.match(say({ devices: { a: 'x' } }), /“a” has to be described/);
+  const L = (l, d = {}) => say(small({ devices: { stage: { card: 'presonus-studiolive-24r' }, ...d }, links: [l] }));
+  assert.match(L({ from: 'stage', to: 'nobody', by: 'avb' }), /no device “nobody”/); assert.match(L({ from: 'stage', to: 'desk', by: 'string' }), /“string” is not a known kind/); assert.match(L({ from: 'stage', to: 'desk', by: 'analog', out: '1 to 4' }), /written like “1-24”/);
+  assert.match(L({ from: 'stage', to: 'desk', by: 'analog', out: '1-8', in: '1-4' }), /8 channels go out, but 4 come in/); assert.match(L({ from: 'stage', to: 'desk', by: 'avb', out: '60-70' }), /“stage” sends 64 channels by AVB \/ Milan, not 70/); assert.equal(L({ from: 'stage', to: 'desk', by: 'constructor' }).includes('not a known kind'), true);
+  const two = small({ devices: { b: { card: 'behringer-wing' } }, links: [{ from: 'b', to: 'desk', by: 'aes50', out: '1-8', in: '1-8' }, { from: 'hall', to: 'desk', by: 'aes50', out: '1-4', in: '8-11' }] }); assert.match(say(two), /Two sounds enter the same place: .* AES50 8\./);
+  assert.match(say(small({ flows: [{ what: 'back', goes: ['hall', 'desk'] }] })), /nothing connects “hall” to “desk”/); assert.match(say(small({ flows: [{ what: 'x', goes: ['desk'] }] })), /at least two places/); assert.match(say(small({ devices: { p: { card: 'cockos-reaper', on: 'pc' } } })), /runs on “pc”/);
+});
+test('topology: another building learns what can be read, what has to be written and what stops with what', () => {
+  const S = study(small({ devices: { pc: { card: 'other-pc', joined: [{ by: 'usb', in: 32, out: 32 }] }, rec: { card: 'cockos-reaper', on: 'pc' } }, links: [{ from: 'desk', to: 'rec', by: 'usb', out: '1-32', in: '1-32' }], flows: [{ what: 'recording', goes: ['desk', 'rec'] }] }), CARDS);
+  assert.deepEqual(S.wrong, []); assert.deepEqual(S.fits.more, ['desk', 'pc', 'rec']); assert.equal(S.fits.missing.length, 5); assert.deepEqual(S.stops.find((x) => x.id === 'pc').what, ['recording'], 'the program stops with its computer');
+  assert.match(S.work[0], /Make a card for “other-pc”/); assert.match(S.work[1], /reader for “desk”/, 'the device with the most sounds first'); assert.match(S.read.find((r) => r.id === 'desk').says, /Nobody here has tried/);
+  const chapel = small({ devices: { box: { card: 'stage-box', name: 'Another box', layers: ['a', 'b', 'c'] }, pc: { card: 'windows-pc', joined: [{ by: 'dante', in: 32 }] }, obs: { card: 'obs-studio', on: 'pc' }, home: { end: 'the people at home' } }, links: [{ from: 'box', to: 'desk', by: 'aes50', in: '31-32' }, { from: 'desk', to: 'obs', by: 'dante', out: '1-2', in: '31-32' }, { from: 'obs', to: 'home', by: 'internet' }], flows: [{ what: 'stream', goes: ['box', 'desk', 'obs', 'home'] }] }); chapel.questions = ['Which firmware does the console have?'];
+  const C = study(chapel, CARDS), say = words(C); assert.deepEqual(C.wrong, []); assert.ok(C.ask.includes('Which firmware does the console have?')); assert.match(say, /AES50 → 31-32/); assert.match(say, /Dante 1-2 → 31-32/); assert.match(say, /box \(a > b > c\)/, 'the own layers are stronger than the card'); assert.match(say, /pc: 32 in\n/, 'what was not said is not shown as nothing'); assert.match(C.work.join('\n'), /Find out how “box” \(Another box\) can be read/); assert.ok(!C.work.some((w) => /internet|Analogue/.test(w)));
+  assert.equal(C.read.find((r) => r.id === 'pc').careful, null); assert.match(study(small({ devices: { m: { card: 'apple-mac' } } }), CARDS).read.find((r) => r.id === 'm').says, /not on yours/); assert.equal(study(small({ devices: { m: { card: 'apple-mac' } } }), CARDS).read.find((r) => r.id === 'm').careful, null, 'a computer with one device has no order of parts');
+  assert.match(study(small({ devices: { spare: { card: 'behringer-wing' } } }), CARDS).ask.join(), /No sound goes through “spare”/);
+});
+test('topology: a building without one of our devices gets no warning about it, and nothing is called fine that is not read', () => {
+  const off = { c32: null, r24: null, sr: null, mac: { procs: { superrack: null }, devices: [], streams: [] }, unrecorded: { studio: false, names: ['Vox'] } }, none = assess({ ...off, present: new Set() });
+  assert.deepEqual([none.alerts, none.chain, none.level], [[], [], 'unknown']); assert.match(none.headline, /cannot read anything/);
+  const all = assess({ ...copy(), r24: null }), one = assess({ ...copy(), r24: null, sr: null, mac: { ...seen.mac, procs: { superrack: null } }, present: new Set(['c32']) }), ids = (A) => A.alerts.map((a) => a.id);
+  assert.ok(ids(all).includes('offline-r24')); assert.ok(!ids(one).some((x) => /r24|avb-|sr3|superrack|usb-missing/.test(x)), ids(one).join()); assert.deepEqual(one.chain.map((n) => n.id), ['c32', 'main']); assert.notEqual(one.level, 'rest');
+  const read = headline([], { mac: {}, chain: [{ id: 'c32', level: 'ok' }], present: new Set(['c32']) }); assert.deepEqual([read.level, read.headline], ['ok', 'What I can read is fine']); assert.equal(headline([], { mac: {}, chain: [], present: new Set() }).headline, none.headline, 'also before the first word of the Mac');
+  const check2 = preflight(one, { places: new Set(['c32']), people: ['Our own line'] }); assert.equal(check2.verdict, 'unknown'); assert.ok(!check2.items.some((i) => /SuperRack|24R/.test(i.title))); assert.deepEqual(check2.people, ['Our own line']); assert.match(text('app/phone.html'), /S\.level === 'unknown'/, 'the volunteer is never told that the sound is fine where nothing is read');
+  const five = new Set(Object.keys(PLACES)); assert.deepEqual(assess({ ...copy(), present: five }), assess(copy()), 'with all five here nothing changes');
+  const other = assess({ ...copy(), names: { ...OURS, sr: 'Rack device' }, mac: { ...seen.mac, devices: [{ name: 'Rack device', rate: 48000 }, { name: 'StudioLive 32', rate: 48000 }] } }); assert.ok(!ids(other).includes('sr3-missing')); assert.ok(!ids(assess({ ...copy(), names: { ...OURS, sr: null }, mac: { ...seen.mac, devices: [] } })).includes('sr3-missing'), 'a name that was not said is not looked for');
+});
+test('readers: what a reader tells is cleaned, one that breaks takes nothing with it, and after a stop nobody hears it', async () => {
+  const d = tmp(); fs.writeFileSync(path.join(d, 'a.mjs'), 'export const cards = ["x"]; export function start({ id, host, tell }) { globalThis.said = tell; tell({ online: true, say: host, channels: [{ n: 1, name: "<b>Vox</b>", mute: true, db: -12.345, extra: 1 }, { n: "2" }, null] }); return () => { globalThis.closed = id; }; }');
+  fs.writeFileSync(path.join(d, 'b.mjs'), 'export const cards = ["y"]; export async function start() { throw new Error("no cable"); }'); fs.writeFileSync(path.join(d, 'c.mjs'), 'export const cards = "z";'); fs.writeFileSync(path.join(d, 'e.mjs'), 'syntax error here');
+  const F = await findReaders(d); assert.deepEqual(F.bad.map((b) => b.file), ['c.mjs', 'e.mjs']); assert.deepEqual(Object.keys(F.by), ['x', 'y']); const notes = [];
+  const R2 = new Readers({ devices: { one: { card: 'x' }, two: { card: 'y' }, three: { card: 'nobody' } }, ids: ['one', 'two', 'three'], hosts: { one: '192.0.2.9' }, by: F.by, note: (id, t) => notes.push(`${id}: ${t}`) }).start(); await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(R2.state.one.channels, [{ n: 1, name: '<b>Vox</b>', mute: true, db: -12.3 }]); assert.equal(R2.state.one.level, 'ok'); assert.equal(R2.state.two.level, 'unknown'); assert.match(R2.state.two.say, /no cable/); assert.equal(R2.state.three, undefined); assert.equal(notes.length, 2);
+  R2.stop(); assert.equal(globalThis.closed, 'one'); globalThis.said({ online: true }); assert.equal(R2.state.one.level, 'unknown', 'a late word after the stop is not heard'); fs.rmSync(d, { recursive: true });
+  for (const f of fs.readdirSync(FOLDER).filter((x) => x.endsWith('.mjs'))) assert.doesNotMatch(text(`readers/${f}`), /setValue|setMute|setLevel|recall|_writeBytes|\.send\(/, `${f} only asks`);
+  const own = await findReaders(); assert.deepEqual(own.bad, []); for (const c of Object.keys(own.by)) assert.ok(CARDS.cards[c], `${c} has a reader, but no card`);
+});
+test('readers: one more StudioLive console tells its scene and its channels through the guarded connection', async () => {
+  const { start } = await import('./readers/presonus-studiolive.mjs'), { ConsoleLink } = await import('./lib/pretend.mjs'), said = []; start({ id: 'c32', host: null, tell: (s) => said.push(s) }); assert.match(said[0].say, /not in site\.json/); let stop;
+  await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('it said nothing')), 5000); stop = start({ id: 'c32', host: '192.0.2.9', Link: ConsoleLink, tell: (s) => { said.push(s); if (s.online) { clearTimeout(t); ok(); } } }); }); stop();
+  const s = said.at(-1); assert.ok(s.channels.length > 10); assert.ok(s.channels.every((c) => c.name && typeof c.mute === 'boolean'));
+});
+test('topology: the program runs in a building with other devices: no false alarm, its own reader is on the page, a broken list is said', async () => {
+  const run = async (T, f) => { const d = tmp(), file = path.join(d, 'topology.json'), siteFile = path.join(d, 'site.json'), port = 29700 + Math.floor(Math.random() * 1500); fs.writeFileSync(file, typeof T === 'string' ? T : JSON.stringify(T)); fs.writeFileSync(siteFile, JSON.stringify({ devices: { desk2: {} } }));
+    const p = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', at('server.mjs'), '--live', '--pretend', '--data', path.join(d, 'data'), '--port', String(port)], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, HOME: d, AUDIOSYSTEM_TOPOLOGY: file, AUDIOSYSTEM_SITE: siteFile } }), get = async (u) => (await fetch(`http://127.0.0.1:${port}${u}`)).json();
+    try { let s = null; for (let i = 0; i < 60 && !s?.systems?.length; i++) { await new Promise((r) => setTimeout(r, 200)); try { s = await get('/api/state'); } catch {} } await f(s, await get('/api/topology')); } finally { p.kill(); await new Promise((r) => p.once('exit', r)); fs.rmSync(d, { recursive: true }); } };
+  await run(small({ devices: { desk2: { card: 'presonus-studiolive-24r' }, third: { card: 'presonus-studiolive-24r' } } }), (s, t) => { assert.ok(t.own); assert.deepEqual(t.fits.at, { r24: 'desk2' }); assert.deepEqual(t.fits.more, ['desk', 'third']); assert.ok(!s.systems[0].alerts.some((a) => /c32|sr3|superrack|usb/.test(a.id)), s.systems[0].alerts.map((a) => a.id).join()); assert.equal(t.devices.find((x) => x.id === 'desk').level, 'unknown'); assert.deepEqual(s.places, ['r24']); assert.ok(!s.people.some((x) => /VENU360/.test(x))); assert.match(t.devices.find((x) => x.id === 'third').say, /not in site\.json/); });
+  await run('{ "devices": ', (s, t) => { assert.match(t.wrong[0], /cannot be read/); assert.equal(s.systems[0].level, 'unknown'); });
+});
+test('topology: the tool says it in words, as a drawing and for a program', () => {
+  const run = (...a) => spawnSync(process.execPath, [at('tools/topology.mjs'), ...a], { encoding: 'utf8' }), ex = at('topology.example.json'), w = run(ex); assert.equal(w.status, 0); assert.match(w.stdout, /voices and instruments: stage → AVB/); assert.equal(JSON.parse(run(ex, '--json').stdout).roads.length, 3);
+  const m = run(ex, '--mermaid').stdout; assert.match(m, /^flowchart LR/); assert.equal((m.match(/-->/g) || []).length, EX.links.length); const d = tmp(), f = path.join(d, 't.json'); fs.writeFileSync(f, '{'); assert.equal(run(f).status, 2); fs.writeFileSync(f, JSON.stringify(small({ links: [{ from: 'x', to: 'desk', by: 'usb' }] }))); assert.equal(run(f).status, 1); fs.rmSync(d, { recursive: true });
+});
+test('topology: the guide shows the same cards as the program, its example has no mistake, and every link in the documents leads somewhere', { skip: !fs.existsSync(at('../docs/your-system.md')) }, () => {
+  const G = text('../docs/your-system.md'); assert.ok(G.includes(table(CARDS)), 'node tools/topology.mjs --cards gives the new table'); assert.ok(G.includes(draw(EX, study(EX, CARDS))), 'the drawing is the one of the example');
+  const own = JSON.parse(/```json\n([^]*?)```/.exec(G)[1]), S = study(own, CARDS); assert.deepEqual([S.wrong, S.ask.length], [[], 0]);
+  const root = at('..'), docs = ['README.md', 'CONTRIBUTING.md', 'CLAUDE.md', 'monitor/readers/README.md', 'monitor/devices/README.md', ...['docs', 'docs/bg'].flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith('.md')).map((f) => `${d}/${f}`))], slug = (h) => h.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/ /g, '-');
+  for (const f of docs) for (const [, to] of fs.readFileSync(path.join(root, f), 'utf8').replace(/```[^]*?```/g, '').matchAll(/\]\(([^)\s]+)\)/g)) { if (/^https?:/.test(to)) continue; const [p, h] = to.split('#'), file = p ? path.resolve(root, path.dirname(f), p) : path.join(root, f); assert.ok(fs.existsSync(file), `${f}: ${to}`); if (h) assert.ok([...fs.readFileSync(file, 'utf8').matchAll(/^#+ (.+)$/gm)].some((m) => slug(m[1]) === decodeURIComponent(h)), `${f}: ${to}`); }
 });
 // ---------- the languages ----------
 test('language: every text has its translation, none is left over, and the copy is whole', { skip: !fs.existsSync(path.join(import.meta.dirname, 'lang/bg.json')) }, () => {

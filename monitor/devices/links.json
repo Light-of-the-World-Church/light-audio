@@ -1,0 +1,73 @@
+{
+ "analog": {
+  "name": "Analogue cable",
+  "clock": false,
+  "status": "closed",
+  "way": "Nobody can ask a cable. The program sees only what leaves one device and what enters the next."
+ },
+ "usb": {
+  "name": "USB audio",
+  "clock": true,
+  "status": "tried",
+  "way": "macOS says whether the device is there.",
+  "reader": [
+   "lib/mac.mjs"
+  ]
+ },
+ "avb": {
+  "name": "AVB / Milan",
+  "clock": true,
+  "status": "tried",
+  "way": "macOS tells about its own streams and errors, and each StudioLive console about what it hears.",
+  "reader": [
+   "lib/mac.mjs",
+   "lib/state.mjs"
+  ]
+ },
+ "dante": {
+  "name": "Dante",
+  "clock": true,
+  "status": "described",
+  "way": "The open tool netaudio lists the devices, their channels and who listens to whom, without Dante Controller.",
+  "source": [
+   "https://pypi.org/project/netaudio/",
+   "https://github.com/chris-ritsen/network-audio-controller"
+  ]
+ },
+ "soundgrid": {
+  "name": "Waves SoundGrid",
+  "clock": true,
+  "status": "idea",
+  "way": "We know of no open description. What is patched can perhaps be read from the session of the Waves program."
+ },
+ "aes67": {
+  "name": "AES67, Ravenna",
+  "clock": true,
+  "status": "idea",
+  "way": "Streams are announced on the network. Nobody has tried it with this program."
+ },
+ "aes50": {
+  "name": "AES50",
+  "clock": true,
+  "status": "idea",
+  "way": "The console at its end knows whether it is there."
+ },
+ "madi": {
+  "name": "MADI",
+  "clock": true,
+  "status": "idea",
+  "way": "The device at its end knows whether it is there."
+ },
+ "inside": {
+  "name": "Inside the computer",
+  "clock": false,
+  "status": "idea",
+  "way": "From one program to another, through a virtual device or the same interface."
+ },
+ "internet": {
+  "name": "The internet",
+  "clock": false,
+  "status": "idea",
+  "way": "Whether the people at home hear it, is known only by the service that sends the stream."
+ }
+}

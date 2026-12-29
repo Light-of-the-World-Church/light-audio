@@ -1,0 +1,19 @@
+{
+ "name": "Behringer X32, Midas M32",
+ "kind": "console",
+ "status": "described",
+ "layers": [
+  "sockets, AES50 and card",
+  "input channels",
+  "buses, matrices and DCA",
+  "Main",
+  "outputs"
+ ],
+ "channels": 32,
+ "way": "OSC over UDP. Described in detail by Patrick-Gilles Maillot, not by the maker.",
+ "careful": "The same messages that read can also change. A guard comes first: only questions, never a value.",
+ "source": [
+  "https://sites.google.com/site/patrickmaillot/x32",
+  "https://codeblog.jonskeet.uk/2024/01/02/digimixer-protocols/"
+ ]
+}

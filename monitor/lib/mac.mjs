@@ -49,7 +49,7 @@ export async function reportedDelay(name, bin) { const t = await run(bin, [], 50
 export function disk(volume) { try { const s = fs.statfsSync(volume); return { freeGB: Math.round((s.bavail * s.bsize) / 1e9), totalGB: Math.round((s.blocks * s.bsize) / 1e9) }; } catch { return null; } }
 
 export class MacWatch {
-  constructor(onUpdate, { crossover, recordings, delayBin } = {}) { Object.assign(this, { crossover, recordings, delayBin }); this.data = {}; this.onUpdate = onUpdate; this.timers = []; }
+  constructor(onUpdate, { crossover, recordings, delayBin, device = null } = {}) { Object.assign(this, { crossover, recordings, delayBin, device }); this.data = {}; this.onUpdate = onUpdate; this.timers = []; }
   start() {
     const every = (sec, fn) => { let busy = false; const tick = async () => { if (busy) return; busy = true; try { await fn(); this.data.at = Date.now(); this.onUpdate(this.data); } catch {} busy = false; }; tick(); this.timers.push(setInterval(tick, sec * 1000)); };
     every(5, async () => { this.data.streams = await avbStreams(); });
@@ -58,7 +58,7 @@ export class MacWatch {
     every(60, async () => { this.data.devices = await audioDevices(); this.data.aggs = await joinedDevices(); });
     if (this.crossover) every(60, async () => { this.data.crossover = await answersPing(this.crossover); });
     if (this.recordings) every(15, async () => { this.looks = (this.looks ?? -1) + 1; if (this.looks % 4 && !this.eager) return; const files = this.data.procs?.studioOne == null ? [] : await filesGrowing(this.recordings); this.data.writing = files ? files.length : null; if (files) this.data.takes = { at: Date.now(), files }; });
-    if (this.delayBin) every(600, async () => { this.data.delay = await reportedDelay('SR3', this.delayBin); });
+    if (this.delayBin && this.device) every(600, async () => { this.data.delay = await reportedDelay(this.device, this.delayBin); });
     return this;
   }
   stop() { this.timers.forEach(clearInterval); }

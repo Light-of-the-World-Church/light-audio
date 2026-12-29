@@ -1,0 +1,15 @@
+{
+ "name": "OBS Studio",
+ "kind": "stream",
+ "status": "described",
+ "layers": [
+  "device inputs",
+  "sources and mixer",
+  "the stream"
+ ],
+ "way": "A WebSocket of its own, part of OBS from version 28. The project publishes the document.",
+ "careful": "The same connection can also start and stop the stream. Only questions, never a command.",
+ "source": [
+  "https://github.com/obsproject/obs-websocket"
+ ]
+}

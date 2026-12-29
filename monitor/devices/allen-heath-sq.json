@@ -1,0 +1,17 @@
+{
+ "name": "Allen & Heath SQ",
+ "kind": "console",
+ "status": "described",
+ "layers": [
+  "sockets, SLink and card",
+  "input channels",
+  "groups, mixes and matrices",
+  "Main LR",
+  "outputs"
+ ],
+ "way": "MIDI over TCP. The maker publishes the document.",
+ "source": [
+  "https://support.allen-heath.com/hc/en-gb/articles/47793537575953-SQ-MIDI-Protocol-Firmware-V2-0-3",
+  "https://www.allen-heath.com/content/uploads/2023/11/SQ-MIDI-Protocol-Issue5.pdf"
+ ]
+}

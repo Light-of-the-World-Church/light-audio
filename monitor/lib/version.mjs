@@ -4,6 +4,7 @@ import fs from 'node:fs'; import os from 'node:os'; import net from 'node:net'; 
 const hash = (dir, files) => { const h = createHash('sha1'); for (const f of files) h.update(f).update(fs.readFileSync(path.join(dir, f))); return h.digest('hex').slice(0, 12); };
 const list = (dir, sub, end) => fs.readdirSync(path.join(dir, sub)).filter((f) => end.test(f) && !f.startsWith('.')).sort().map((f) => `${sub}/${f}`);
 export const appHash = (dir) => hash(dir, list(dir, 'app', /\.(html|js|css|png)$/)); // tools/release.mjs writes it in ui/pages.js, so a change in app/ is a new version for an older program too
+export const partsHash = (dir) => hash(dir, [...list(dir, 'devices', /\.json$/), ...list(dir, 'readers', /\.mjs$/), 'topology.example.json']); // the same way through lib/sign.mjs: the cards and the readers are read at the start, so they need a whole new start
 export const stamp = (dir) => { const code = hash(dir, ['server.mjs', ...list(dir, 'lib', /\.mjs$/)]), ui = hash(dir, list(dir, 'ui', /\.(html|js|css|png|webmanifest)$/)); return { code, ui, v: `${code}-${ui}` }; };
 
 export class Versions {
@@ -17,11 +18,11 @@ export class Versions {
   takeUi() { this.v = this.offer.v; this.loaded.ui = this.offer.v.split('-')[1]; this.offer = null; } // pages are read from disk, so nothing has to stop
 }
 // Only the window app starts the program again after it ends. Without it there is nobody to do so.
-export const guarded = () => { try { return /SvetlinaAudio$/.test(execFileSync('/bin/ps', ['-o', 'comm=', '-p', String(process.ppid)], { encoding: 'utf8', timeout: 2000 }).trim()); } catch { return false; } };
+export const guarded = () => { try { return /(?:Light|Svetlina)Audio$/.test(execFileSync('/bin/ps', ['-o', 'comm=', '-p', String(process.ppid)], { encoding: 'utf8', timeout: 2000 }).trim()); } catch { return false; } };
 const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s.on('error', no); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function trial(dir, limit = 20000) { // null = it works, otherwise what went wrong
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'svetlina-')), port = await freePort(); let err = '', ended = null; const kids = [];
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'light-audio-')), port = await freePort(); let err = '', ended = null; const kids = [];
   const run = (args) => { const p = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', ...args], { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] }); kids.push(p); p.stderr.on('data', (d) => { err = (err + d).slice(-600); }); return p; };
   try {
     let sign = ''; try { sign = /sign: ([0-9a-f]{12})/.exec(fs.readFileSync(path.join(dir, 'ui/pages.js'), 'utf8'))?.[1] || ''; } catch {} if (sign && sign !== appHash(dir)) return 'the pages are still being copied or are not complete'; // Dropbox may bring version.json first

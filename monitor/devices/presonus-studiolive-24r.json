@@ -1,0 +1,31 @@
+{
+ "name": "PreSonus StudioLive 24R",
+ "kind": "console",
+ "status": "tried",
+ "on": "firmware 2.8.2, December 2026",
+ "layers": [
+  "sockets and network inputs",
+  "input channels",
+  "groups and mixes",
+  "Main",
+  "outputs and network sends"
+ ],
+ "in": {
+  "analog": 24,
+  "avb": 64,
+  "usb": 64
+ },
+ "out": {
+  "avb": 64,
+  "usb": 64
+ },
+ "channels": 32,
+ "way": "UCNet, TCP 53000. The maker has not published it.",
+ "reader": [
+  "lib/ucnet.mjs",
+  "lib/state.mjs"
+ ],
+ "source": [
+  "https://github.com/featherbear/presonus-studiolive-api"
+ ]
+}

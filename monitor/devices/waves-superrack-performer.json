@@ -1,0 +1,17 @@
+{
+ "name": "Waves SuperRack Performer",
+ "kind": "program",
+ "status": "tried",
+ "on": "version 14.30, December 2026",
+ "layers": [
+  "inputs",
+  "racks",
+  "outputs"
+ ],
+ "way": "Its session file, read from a private copy. Not a published format.",
+ "reader": [
+  "lib/superrack.mjs"
+ ],
+ "careful": "The levels inside it are not read. It numbers its channels by the audio device it uses, so write the parts of that device in the topology in their real order.",
+ "source": []
+}

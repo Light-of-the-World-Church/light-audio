@@ -1,0 +1,16 @@
+{
+ "name": "Yamaha TF, QL, CL",
+ "kind": "console",
+ "status": "described",
+ "layers": [
+  "sockets and Dante",
+  "input channels",
+  "mixes and matrices",
+  "Stereo",
+  "outputs"
+ ],
+ "way": "A text protocol over TCP. Described by volunteers for TF; by their words much of it holds for QL, CL and DM3.",
+ "source": [
+  "https://github.com/BrenekH/yamaha-rcp-docs"
+ ]
+}

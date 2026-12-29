@@ -1,0 +1,14 @@
+{
+ "name": "ProPresenter",
+ "kind": "player",
+ "status": "described",
+ "layers": [
+  "media",
+  "audio output"
+ ],
+ "way": "A network API of its own. The maker publishes the document.",
+ "careful": "The same API can also change what is on the screen. Only questions, never a command.",
+ "source": [
+  "https://openapi.propresenter.com/"
+ ]
+}

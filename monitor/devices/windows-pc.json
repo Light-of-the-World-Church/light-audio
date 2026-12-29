@@ -1,0 +1,11 @@
+{
+ "name": "Windows computer",
+ "kind": "computer",
+ "status": "idea",
+ "layers": [
+  "device inputs",
+  "device outputs"
+ ],
+ "way": "The program runs on a Mac and sees nothing inside another computer. A small helper would have to run there.",
+ "source": []
+}

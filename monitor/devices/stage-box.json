@@ -1,0 +1,11 @@
+{
+ "name": "Stage box",
+ "kind": "stagebox",
+ "status": "idea",
+ "layers": [
+  "sockets",
+  "outputs"
+ ],
+ "way": "The console to which it belongs usually knows whether it is there. Write in “name” which one it is.",
+ "source": []
+}

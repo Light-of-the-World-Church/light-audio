@@ -14,9 +14,11 @@ node_modules/
 /SKILL.md
 # One building: addresses, folders, hardware numbers. The form is in site.example.json.
 /site.json
+/topology.json
 /monitor-data
 /data*/
 *.log
 # Written by tools/release.mjs for one installed copy.
 /monitor/version.json
 /monitor/ui/pages.js
+/monitor/lib/sign.mjs

@@ -1,0 +1,126 @@
+{
+ "about": "Your sound system in one file. Copy it to topology.json, beside site.json, and describe what you have. docs/your-system.md explains every word. This example is the arrangement for which the program was written.",
+ "name": "Hall and stage, Sunday service",
+ "devices": {
+  "stage": {
+   "card": "presonus-studiolive-24r",
+   "does": "the microphones come in here, the in-ear mixes and the finished sound go out from here"
+  },
+  "mac": {
+   "card": "apple-mac",
+   "joined": [
+    {
+     "by": "avb",
+     "name": "Audio iMac:Ethernet",
+     "in": 24,
+     "out": 24
+    },
+    {
+     "by": "usb",
+     "name": "StudioLive 32",
+     "in": 64,
+     "out": 64
+    }
+   ]
+  },
+  "rack": {
+   "card": "waves-superrack-performer",
+   "on": "mac",
+   "does": "plugins on the voices and the instruments",
+   "device": "SR3"
+  },
+  "hall": {
+   "card": "presonus-studiolive-32-series3",
+   "does": "here somebody mixes for the hall"
+  },
+  "recorder": {
+   "card": "presonus-studio-one-5",
+   "on": "mac",
+   "does": "records every channel on its own track",
+   "device": "StudioOne Inputs"
+  },
+  "crossover": {
+   "card": "dbx-venu360"
+  },
+  "speakers": {
+   "end": "the people in the hall"
+  },
+  "ears": {
+   "end": "the musicians, in their ears"
+  }
+ },
+ "links": [
+  {
+   "from": "stage",
+   "out": "1-24",
+   "to": "rack",
+   "in": "1-24",
+   "by": "avb"
+  },
+  {
+   "from": "rack",
+   "out": "1-24",
+   "to": "hall",
+   "in": "1-24",
+   "by": "usb"
+  },
+  {
+   "from": "hall",
+   "out": "11-12",
+   "to": "stage",
+   "in": "11-12",
+   "by": "avb"
+  },
+  {
+   "from": "stage",
+   "to": "crossover",
+   "out": "1-2",
+   "in": "1-2",
+   "by": "analog"
+  },
+  {
+   "from": "crossover",
+   "to": "speakers",
+   "by": "analog"
+  },
+  {
+   "from": "stage",
+   "to": "ears",
+   "by": "analog"
+  },
+  {
+   "from": "stage",
+   "out": "1-24",
+   "to": "recorder",
+   "in": "1-24",
+   "by": "avb"
+  }
+ ],
+ "flows": [
+  {
+   "what": "voices and instruments",
+   "goes": [
+    "stage",
+    "rack",
+    "hall",
+    "stage",
+    "crossover",
+    "speakers"
+   ]
+  },
+  {
+   "what": "in-ear mixes",
+   "goes": [
+    "stage",
+    "ears"
+   ]
+  },
+  {
+   "what": "recording",
+   "goes": [
+    "stage",
+    "recorder"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "name": "Behringer WING",
+ "kind": "console",
+ "status": "described",
+ "layers": [
+  "sources",
+  "input channels",
+  "buses, mains and matrices",
+  "outputs"
+ ],
+ "way": "OSC over UDP, and a faster protocol of its own. Described by Patrick-Gilles Maillot.",
+ "careful": "In the notes of its author only one program at a time can subscribe to changes over OSC.",
+ "source": [
+  "https://sites.google.com/site/patrickmaillot/wing"
+ ]
+}

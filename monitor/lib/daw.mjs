@@ -8,7 +8,7 @@ const HEAD = Buffer.from([0x55, 0x43, 0, 1]);
 const le32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
 export const packet = (code, data, to) => { const len = Buffer.alloc(2); len.writeUInt16LE(6 + data.length); return Buffer.concat([HEAD, len, Buffer.from(code), Buffer.from([0x68, 0, to, 0]), data]); };
 export function letters(to) { // the only two packets that may leave
-  const b = Buffer.from(JSON.stringify({ id: 'Subscribe', clientName: 'Svetlina Audio (read only)', clientInternalName: 'dawremote', clientType: 'Mac', clientDescription: 'read only', clientIdentifier: '7b1f0c52a94e6d33', clientOptions: '', clientEncoding: 23117 }));
+  const b = Buffer.from(JSON.stringify({ id: 'Subscribe', clientName: 'Light Audio (read only)', clientInternalName: 'dawremote', clientType: 'Mac', clientDescription: 'read only', clientIdentifier: '7b1f0c52a94e6d33', clientOptions: '', clientEncoding: 23117 }));
   return { subscribe: packet('JM', Buffer.concat([le32(b.length), b]), to), keep: packet('KA', Buffer.alloc(0), to) };
 }
 export function guard(sock, ok, onBlocked = () => {}) {

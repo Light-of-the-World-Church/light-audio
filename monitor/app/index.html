@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Svetlina Audio</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Light Audio</title>
 <link rel="stylesheet" href="/app/base.css"><link rel="stylesheet" href="/app/cables.css"><link rel="stylesheet" href="/app/app.css">
-<link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-180.png"><meta name="apple-mobile-web-app-title" content="Svetlina"></head><body>
+<link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-180.png"><meta name="apple-mobile-web-app-title" content="Light&nbsp;Audio"></head><body>
 <a class="skip" href="#content">To the content</a>
 
 <!-- The frame: the same on every page. Nothing in it moves when a problem comes or goes. -->
 <div id="frame">
- <header id="bar"><h1><a href="#live" title="To “Live”">Svetlina<span> Audio</span></a></h1>
+ <header id="bar"><h1><a href="#live" title="To “Live”">Light<span> Audio</span></a></h1>
   <nav id="places" aria-label="Places in the program"></nav>
   <div class="right"><span id="recind" role="status"></span><button id="newver" hidden>New version</button>
    <button id="findopen" class="icon" title="Search for a channel, a person, a page or a rule (key /)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.7 12.7L18 18"/></svg><span>Search</span><kbd>/</kbd></button>
@@ -76,6 +76,7 @@
      <div id="plan" hidden><div id="plsay" class="pl-say" aria-live="polite"></div><div class="pb-wrap"><div class="pb-scroll" id="pl" tabindex="0" role="group" aria-label="Diagram of the devices, it slides sideways"></div></div></div>
      <div id="rows"><div class="row spread"><p class="muted small">Choose a channel to light only its path.</p><div class="row pb-modes"><button id="byname" aria-pressed="true">By name</button><button id="bynum" aria-pressed="false">By number</button></div></div><div class="scroll" id="wires"></div><div id="picked"></div></div></div>
     <aside id="side" hidden aria-label="Before and Draft"></aside></div></section>
+  <section data-view="map"><h2 class="sr">Topology</h2><div id="map"></div></section>
   <section data-view="help"><div class="cols"><section><h2>Help</h2><p class="muted small">Rules from the manuals, for our system. With a warning, the rule you need is shown there too.</p><form class="row nowrap lede" id="find"><input type="search" id="fq" aria-label="What is happening?" placeholder="What is happening? For example: feedback, no sound, 48V"><button>Search</button></form><div id="found"></div><div id="rules"></div></section><section><h2>Manuals</h2><p class="muted small">They open here, inside the program.</p><div id="books"></div></section></div></section>
   <section data-view="players"><div class="cols"><section><h2>For the musicians</h2><p class="muted small">Ableton Live, Show in Studio One, click, backing tracks and IEM from a phone.</p><div id="plrules"></div></section><section><h2>Manuals</h2><div id="plbooks"></div></section></div></section>
   <section data-view="deep"><h2>Everything the console says</h2><p class="muted small" id="deepinfo">Search by path or value, for example “ch8 comp” or “48v”.</p><form class="row lede" id="deep"><label>Console<select name="c"><option value="c32">SL32</option><option value="r24">24R</option></select></label><label class="grow">Searching<input type="search" name="q" value="line/ch8/ gate"></label><button>Show</button></form><div class="scroll"><table id="params"></table></div></section>
@@ -91,7 +92,7 @@
 <dialog id="palette" aria-label="Searching"><input type="search" id="pq" placeholder="Channel, person, page or what is happening" autocomplete="off" aria-controls="phits"><div id="phits" role="listbox"></div><p class="muted small">Arrows and Enter. Names are found in Cyrillic and in Latin letters.</p></dialog>
 <dialog id="screen" class="sheet" aria-labelledby="settitle"><div class="sheethead"><h2 id="settitle">Settings</h2><button class="quiet" data-close>Close</button></div>
  <h3>Mode</h3><p class="muted small">The mode is what you see. Here you are the Technician and see everything. You can also look at what the others see.</p><div class="row pb-modes" id="modes"><button aria-pressed="true">Technician</button><button data-as="/phone">Volunteer</button><button data-as="/ears">Musician</button></div><p class="small lede"><a href="/screen?as=1">The screen in the hall</a></p>
- <h3>Screen</h3><div class="row pb-modes" id="theme"><button data-t="dark">Dark</button><button data-t="light">Light</button><button data-t="hall">For the hall</button></div><p class="muted small" id="themesay"></p><button id="touch" class="lede"></button>
+ <h3>Screen</h3><div class="row pb-modes" id="theme"><button data-t="dark">Dark</button><button data-t="light">Bright</button><button data-t="hall">For the hall</button></div><p class="muted small" id="themesay"></p><button id="touch" class="lede"></button>
  <h3>Watching</h3><p class="small" id="watchsay"></p><button id="watch" hidden>Stop watching</button><button data-watch="on" hidden>Start watching</button>
  <h3>Phones</h3><button data-go="system/access" id="toaccess">Phones and access</button><p class="muted small" id="noaccess" hidden>The codes are given only from the Mac.</p>
  <h3>Keys</h3><p class="muted small keys"><kbd>1</kbd> to <kbd>4</kbd> change the place, <kbd>/</kbd> opens the search, <kbd>Esc</kbd> closes.</p>
@@ -99,4 +100,4 @@
 <dialog id="verbox" aria-labelledby="vertitle"><h2 id="vertitle">New version</h2><p id="vernote"></p><p class="muted" id="verhow"></p><p id="verbad" role="status"></p><div class="row"><button id="vergo" class="primary">Load now</button><button class="quiet" id="verno">Later</button></div></dialog>
 <dialog id="stopbox" aria-labelledby="stoptitle"><h2 id="stoptitle">Stop watching?</h2><p>The sound and the consoles do not change. Everything stays on the screen as it is now.</p><p class="muted">While it is stopped, the diary and the levels are not written and I will not warn you about problems.</p><div class="row"><button id="stopyes" class="primary">Stop</button><button class="quiet" id="stopno">Not now</button></div></dialog>
 <script src="/app/live.js"></script><script src="/app/manual.js"></script><script src="/app/patch.js"></script><script src="/app/plan.js"></script><script src="/app/graph.js"></script><script src="/app/qr.js"></script>
-<script src="/app/app.js"></script><script src="/app/before.js"></script><script src="/app/onair.js"></script><script src="/app/after.js"></script><script src="/app/note.js"></script><script src="/app/system.js"></script><script src="/app/draft.js"></script><script src="/app/card.js"></script><script>Live.start();</script></body></html>
+<script src="/app/app.js"></script><script src="/app/before.js"></script><script src="/app/onair.js"></script><script src="/app/after.js"></script><script src="/app/note.js"></script><script src="/app/system.js"></script><script src="/app/draft.js"></script><script src="/app/card.js"></script><script src="/app/map.js"></script><script>Live.start();</script></body></html>

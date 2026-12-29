@@ -1,0 +1,19 @@
+{
+ "name": "dbx DriveRack VENU360",
+ "kind": "processor",
+ "status": "closed",
+ "layers": [
+  "inputs",
+  "processing",
+  "outputs"
+ ],
+ "in": {
+  "analog": 3
+ },
+ "out": {
+  "analog": 6
+ },
+ "way": "We do not read it, on purpose. A mistake in a crossover can burn speakers and hurt ears.",
+ "careful": "Look at it with your eyes. Do not let a program near it.",
+ "source": []
+}

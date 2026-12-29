@@ -1,6 +1,6 @@
 # How it works
 
-What the program promises. If it does something else, that is a mistake: please [tell us](https://github.com/Light-of-the-World-Church/svetlina-audio/issues).
+What the program promises. If it does something else, that is a mistake: please [tell us](https://github.com/Light-of-the-World-Church/light-audio/issues).
 
 ## Four places
 
@@ -9,7 +9,7 @@ What the program promises. If it does something else, that is a mistake: please 
 | **Before the service** | Are we ready? | the check, what is left for human eyes, what will be recorded, what is different since everything worked |
 | **Live** | Is the sound right? | the answer, what to do, the levels, the tempo of the click, the recording |
 | **After the service** | What happened? | the day on one line, the problems, the recordings, the diary, the questions |
-| **The system** | How is it connected? | the connections, rules and manuals, the page for musicians, every parameter, versions, phones |
+| **The system** | How is it connected? | the connections, the topology, rules and manuals, the page for musicians, every parameter, versions, phones |
 
 Keys **1** to **4** change the place, **/** opens the search. The line under the names is the path of the sound, device by device.
 
@@ -74,11 +74,13 @@ We have tried the pages in the size of a phone, not yet on many real phones.
 zsh monitor/tools/build-app.sh
 ```
 
-makes *Svetlina Audio.app* in your *Applications* folder (Xcode's command line tools are needed). The window only shows. The watching runs apart from it, held by macOS, so closing the window does not stop the diary. To stop the watching: *Settings* → *Stop watching*. The last picture then stays on the screen, pale.
+makes *Light Audio.app* in your *Applications* folder (Xcode's command line tools are needed). The window only shows. The watching runs apart from it, held by macOS, so closing the window does not stop the diary. To stop the watching: *Settings* → *Stop watching*. The last picture then stays on the screen, pale.
 
 It does not start by itself when the Mac is switched on.
 
 ## Your own building
+
+`topology.json`, in the same folder as `site.example.json`, says which devices you have, what connects them and by which road each sound goes: [Your sound system, not ours](your-system.md). Without it the program takes our arrangement.
 
 `site.json`, beside the folder `monitor`, holds what belongs to one building: the addresses of the consoles, the AVB numbers of the devices, the folder of the recordings. The form is in `site.example.json`. Without it the consoles are found by what they announce.
 

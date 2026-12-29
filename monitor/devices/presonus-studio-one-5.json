@@ -1,0 +1,19 @@
+{
+ "name": "PreSonus Studio One 5",
+ "kind": "recorder",
+ "status": "tried",
+ "on": "version 5.5.2, December 2026",
+ "layers": [
+  "device inputs",
+  "song inputs",
+  "tracks",
+  "mixer",
+  "song outputs"
+ ],
+ "way": "The saved song (a zip with XML), and its own remote service for what it is doing now. Not published.",
+ "reader": [
+  "lib/studio.mjs",
+  "lib/daw.mjs"
+ ],
+ "source": []
+}

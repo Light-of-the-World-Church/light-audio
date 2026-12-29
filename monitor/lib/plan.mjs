@@ -1,7 +1,7 @@
 // plan.mjs: how the devices are put together, one level above the single channels: which 8 AVB channels a console listens to, what the Mac takes and gives
 // over AVB and USB, how macOS joins the two into one device (SR3), and which program uses it. Pure: it only rearranges what was already read.
 //   boxes  a device with its rows; a row is a range of channels that goes the same way    lines  from an output row to an input row
-import { hearsOf } from './loops.mjs';
+import { hearsOf } from './loops.mjs'; import { OURS } from './topology.mjs';
 const NAME = { r24: '24R', c32: 'SL32', mac: 'the iMac' }, KIND = { avb: 'AVB', usb: 'USB', mac: 'iMac' };
 export const span = (a, b) => (a === b ? `${a}` : `${a}–${b}`);
 export const partKind = (uid) => (/^AAA:/.test(uid) ? 'avb' : /StudioLive 32/.test(uid) ? 'usb' : 'mac');
@@ -13,10 +13,10 @@ export function ranges(groups) {
 }
 // Channel numbers inside a joined device: its parts one after another, inputs and outputs counted apart.
 export function layout(agg) { let i = 0, o = 0; return agg.parts.map((p) => { const x = { kind: partKind(p.uid), name: p.name, drift: p.drift, in: p.in ? [i + 1, i + p.in] : null, out: p.out ? [o + 1, o + p.out] : null }; i += p.in; o += p.out; return x; }); }
-// The program reads a SuperRack session by position: 1-24 = AVB, 25-88 = USB. If SR3 is put together in another way, every number would be wrong.
-export const orderOk = (agg) => { const [a, b, ...more] = layout(agg); return a?.kind === 'avb' && a.in?.[1] === 24 && a.out?.[1] === 24 && b?.kind === 'usb' && b.in?.[1] === 88 && b.out?.[1] === 88 && !more.some((x) => x.kind !== 'mac'); };
+// The program reads a SuperRack session by position, in the order of the parts in the topology: at us 1-24 = AVB, 25-88 = USB. If the device is put together in another way, every number would be wrong.
+export const orderOk = (agg, parts = OURS.parts) => { const now = layout(agg); return parts.every((p, i) => now[i]?.kind === p.by && (agg.parts[i].in || 0) === p.in && (agg.parts[i].out || 0) === p.out) && !now.slice(parts.length).some((x) => x.kind !== 'mac'); };
 
-export function planOf({ r24, c32, sr, song, mac = {} }) {
+export function planOf({ r24, c32, sr, song, mac = {}, names = OURS }) {
   if (!r24 && !c32) return null;
   const boxes = [], lines = [], box = (id, col, title, x = {}) => { const b = { id, col, title, rows: [], ...x }; boxes.push(b); return b; }, row = (b, side, kind, from, to, x = {}) => { const r = { id: `${b.id}.${side}.${kind}.${from}`, side, kind, from, to, ...x }; b.rows.push(r); return r; };
   const line = (a, b, kind, n) => a && b && lines.push({ a: a.id, b: b.id, kind, ...(n !== undefined && { n }) });
@@ -35,10 +35,10 @@ export function planOf({ r24, c32, sr, song, mac = {} }) {
   for (const [id, rows] of Object.entries(inn)) for (const r of rows) if (r.who && out[r.who]) for (const o of out[r.who]) if (o.from <= r.sto && o.to >= r.sfrom) line(o, r, 'avb', id === 'mac' ? undefined : plays[id]);
   if (C && U) { const co = row(C, 'out', 'usb', 1, usbPart.in, { note: 'to the iMac' }), ci = row(C, 'in', 'usb', 1, usbPart.out, { note: 'from the iMac' }), mi = row(U, 'in', 'usb', 1, usbPart.in, { note: 'from the SL32' }), mo = row(U, 'out', 'usb', 1, usbPart.out, { note: 'to the SL32' }); line(co, mi, 'usb', 0); line(mo, ci, 'usb', c32.channels.filter((c) => c.src === 'usb').length); }
   // The joined devices and the programs that use them. How many different channels a program really uses, by kind and direction.
-  const count = (list, k) => new Set(list.flatMap((p) => (p[k] ? [p[k]] : []))).size, uses = { SR3: sr && !sr.error && { id: 'sr', title: 'SuperRack', sub: [sr.snapshot && `snapshot “${sr.snapshot}”`, sr.buffer && `buffer ${sr.buffer}`].filter(Boolean).join(' · '), in: sr.racks.flatMap((r) => r.in), out: sr.racks.flatMap((r) => r.out) }, 'StudioOne Inputs': song && { id: 'song', title: 'Studio One', sub: song.name ? `song “${song.name}”` : '', in: song.ins.flatMap((x) => x.ports), out: song.outs.flatMap((x) => x.ports) } }, warn = [];
+  const count = (list, k) => new Set(list.flatMap((p) => (p[k] ? [p[k]] : []))).size, uses = { [names.sr]: sr && !sr.error && { id: 'sr', title: 'SuperRack', sub: [sr.snapshot && `snapshot “${sr.snapshot}”`, sr.buffer && `buffer ${sr.buffer}`].filter(Boolean).join(' · '), in: sr.racks.flatMap((r) => r.in), out: sr.racks.flatMap((r) => r.out) }, [names.song]: song && { id: 'song', title: 'Studio One', sub: song.name ? `song “${song.name}”` : '', in: song.ins.flatMap((x) => x.ports), out: song.outs.flatMap((x) => x.ports) } }, warn = [];
   for (const [i, a] of joined.entries()) { const parts = layout(a), use = uses[a.name], clock = a.parts.find((p) => p.uid === a.clock), fit = a.parts.filter((p) => p.drift).map((p) => KIND[partKind(p.uid)] === 'iMac' ? 'the speakers' : KIND[partKind(p.uid)]);
     const J = box(`agg${i}`, 2, a.name, { sub: [rate(a.name) ? `${rate(a.name) / 1000} kHz` : '', clock ? `clock ${KIND[partKind(clock.uid)]}` : 'clock: not set', fit.length ? `follows it: ${[...new Set(fit)].join(', ')}` : ''].filter(Boolean).join(' · ') }), P = use && box(use.id, 3, use.title, { sub: use.sub });
-    if (a.name === 'SR3' && !orderOk(a)) warn.push('SR3 is put together in another order. The numbers of the racks in “Connections” may be wrong.');
+    if (a.name === names.sr && !orderOk(a, names.parts)) warn.push(`${a.name} is put together in another order. The numbers of the racks in “Connections” may be wrong.`);
     for (const side of ['in', 'out']) for (const p of parts) { const n = p[side]; if (!n) continue; if (p.kind === 'mac' && !(use && count(use[side], 'mac'))) continue; const size = n[1] - n[0] + 1, used = use ? count(use[side], p.kind) : 0, r = row(J, side, p.kind, n[0], n[1], { note: p.kind === 'mac' ? p.name : `${KIND[p.kind]} ${span(1, size)}`, free: !used }), near = (side === 'in' ? { avb: inn.mac, usb: U?.rows.filter((x) => x.side === 'in') } : { avb: out.mac, usb: U?.rows.filter((x) => x.side === 'out') })[p.kind] || [];
       if (side === 'in') for (const l of lines) if (near.some((x) => x.id === l.b)) l.n = Math.max(l.n || 0, used);
       for (const x of near) side === 'in' ? line(x, r, p.kind, used) : line(r, x, p.kind, used); if (P) { const q = row(P, side, p.kind, 1, size, { used, note: used ? `uses ${used} of ${size}` : 'not used', free: !used }); side === 'in' ? line(r, q, p.kind, used) : line(q, r, p.kind, used); } } }

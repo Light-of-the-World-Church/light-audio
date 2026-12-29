@@ -1,0 +1,16 @@
+{
+ "name": "Allen & Heath Avantis",
+ "kind": "console",
+ "status": "described",
+ "layers": [
+  "sockets and cards",
+  "input channels",
+  "groups, mixes and matrices",
+  "mains",
+  "outputs"
+ ],
+ "way": "MIDI over TCP. The maker publishes the document.",
+ "source": [
+  "https://support.allen-heath.com/hc/en-gb/articles/45146889174801-Avantis-MIDI-TCP-IP-Protocol"
+ ]
+}

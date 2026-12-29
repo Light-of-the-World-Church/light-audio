@@ -68,7 +68,6 @@
   "Subscribe",
   "SuperRack Performer",
   "SuperRack: {0}",
-  "Svetlina Audio (read only)",
   "Synchronize",
   "Track",
   "Tune",
@@ -130,7 +129,8 @@
   "{0}:send",
   "{0}:spare",
   "≈ {0} dB",
-  "≈ {0} dB{1}"
+  "≈ {0} dB{1}",
+  "readers/{0}: {1}"
  ],
  "server.mjs": {
   "SL32": "32-ката",
@@ -212,8 +212,9 @@
   "The program is already running on port {0}.": "Програмата вече работи на порт {0}.",
   "Error": "Грешка",
   "The program stopped: {0}": "Програмата спря: {0}",
-  "Svetlina Audio ({0}): http://localhost:{1}   memory: {2}": "Светлина - Аудио ({0}): http://localhost:{1}   памет: {2}",
-  "“{0}” ({1})": "„{0}“ ({1})"
+  "Light Audio ({0}): http://localhost:{1}   memory: {2}": "Светлина - Аудио ({0}): http://localhost:{1}   памет: {2}",
+  "“{0}” ({1})": "„{0}“ ({1})",
+  "topology.json cannot be read: {0}": "topology.json не може да се прочете: {0}"
  },
  "test.mjs": {
   "SL32": "32-ката",
@@ -506,7 +507,31 @@
   "{0}: “{1}” should now be “{2}”, but that does not exist": "{0}: „{1}“ should now be „{2}“, but that does not exist",
   "{0}: “{1}” is gone and nobody says where": "{0}: „{1}“ is gone and nobody says where",
   "/On purpose": "/Нарочно",
-  "not arriving": "не стига дотук"
+  "not arriving": "не стига дотук",
+  "/no devices": "/Няма уреди",
+  "/“a” has to be described": "/„a“ трябва да се опише",
+  "/no device “nobody”": "/няма уред „nobody“",
+  "/“string” is not a known kind": "/„string“ не е познат вид",
+  "/written like “1-24”": "/пишат така: „1-24“",
+  "/8 channels go out, but 4 come in": "/излизат 8 канала, а влизат 4",
+  "/“stage” sends 64 channels by AVB \\/ Milan, not 70": "/„stage“ изпраща 64 канала по AVB \\/ Milan, не 70",
+  "not a known kind": "не е познат вид",
+  "/Two sounds enter the same place: .* AES50 8\\.": "/Два звука влизат на едно и също място: .* AES50 8\\.",
+  "/nothing connects “hall” to “desk”": "/нищо не свързва „hall“ с „desk“",
+  "/at least two places": "/поне две места",
+  "/runs on “pc”": "/върви на „pc“",
+  "/reader for “desk”": "/четец за „desk“",
+  "/No sound goes through “spare”": "/През „spare“ не минава звук",
+  "/cannot read anything": "/не мога да чета нищо",
+  "What I can read is fine": "Каквото мога да чета, е наред",
+  "/not in site\\.json": "/няма в site\\.json",
+  "/cannot be read": "/не може да се прочете",
+  "/voices and instruments: stage → AVB": "/гласове и инструменти: stage → AVB",
+  "/Make a card for “other-pc”": "/Направи карта за „other-pc“",
+  "/Nobody here has tried": "/Тук никой не го е пробвал",
+  "/pc: 32 in\\n": "/pc: 32 входа\\n",
+  "/Find out how “box” \\(Another box\\) can be read": "/Разбери как може да се чете „box“ \\(Another box\\)",
+  "/not on yours": "/не на твоя"
  },
  "lib/access.mjs": {
   "volunteer": "доброволец",
@@ -617,7 +642,8 @@
   "It has an input but is not ready": "Има вход, но не е готова",
   "They have an input but are not ready": "Имат вход, но не са готови",
   "One input in two tracks": "Един вход в две писти",
-  " and ": " и "
+  " and ": " и ",
+  "Light Audio (read only)": "Svetlina Audio (read only)"
  },
  "lib/day.mjs": {
   "End": "Край",
@@ -798,7 +824,7 @@
   "Main on the SL32": "Main на 32-ката"
  },
  "lib/memory.mjs": {
-  "# Diary of Svetlina Audio, {0}\\n\\nWritten by the program. Claude reads it to think about it. The program changed nothing in the system.\\n\\n": "# Дневник на „Светлина - Аудио“, {0}\\n\\nПише го програмата. Claude го чете, за да мисли по него. Нищо по системата не е променяно от нея.\\n\\n",
+  "# Diary of Light Audio, {0}\\n\\nWritten by the program. Claude reads it to think about it. The program changed nothing in the system.\\n\\n": "# Дневник на „Светлина - Аудио“, {0}\\n\\nПише го програмата. Claude го чете, за да мисли по него. Нищо по системата не е променяно от нея.\\n\\n",
   "a person": "човек",
   "Question": "Въпрос",
   "Answer": "Отговор",
@@ -868,10 +894,10 @@
   "clock {0}": "часовник {0}",
   "clock: not set": "часовник: не е посочен",
   "follows it: {0}": "напасва се: {0}",
-  "SR3 is put together in another order. The numbers of the racks in “Connections” may be wrong.": "SR3 е сглобено в друг ред. Номерата на раковете във „Връзки“ може да са грешни.",
   "uses {0} of {1}": "ползва {0} от {1}",
   "not used": "не се ползва",
-  "{0}: AVB {1} comes from {2} {3}, not from the same numbers.": "{0}: AVB {1} идва от {2} {3}, не от същите номера."
+  "{0}: AVB {1} comes from {2} {3}, not from the same numbers.": "{0}: AVB {1} идва от {2} {3}, не от същите номера.",
+  "{0} is put together in another order. The numbers of the racks in “Connections” may be wrong.": "{0} е сглобено в друг ред. Номерата на раковете във „Връзки“ може да са грешни."
  },
  "lib/preflight.mjs": {
   "The VENU360 crossover is lit as usual and there is no red on its outputs.": "Кросоувърът VENU360 свети нормално и няма червено на изходите.",
@@ -920,7 +946,9 @@
   "Ready, but look at: {0}": "Готово е, но виж: {0}",
   "Ready, as far as the crossover": "Готово е до кросоувъра",
   "“{0}”: ": "„{0}“: ",
-  ".#decimal": ","
+  ".#decimal": ",",
+  "The whole path of the sound": "Целият път на звука",
+  "The program does not read every device of this system. What it does not see, a person has to check.": "Програмата не чете всички уреди в тази система. Каквото не вижда, трябва да го провери човек."
  },
  "lib/record.mjs": {
   "mix": "микс"
@@ -957,16 +985,11 @@
   "The Mac does not see the SL32 over USB": "Макът не вижда 32-ката по USB",
   "Mac → USB → SL32": "Мак → USB → 32-ката",
   "The processed sound goes back to the SL32 through this very cable.": "Обработеният звук се връща към 32-ката точно по този кабел.",
-  "There is no “StudioLive 32” among the audio devices": "Няма „StudioLive 32“ сред аудио устройствата",
   "The SL32 is on and answers. Check the USB cable between it and the Mac.": "32-ката е включена и отговаря. Провери USB кабела между нея и Мака.",
   "If the cable is in place, the connection may be stuck. A restart of the SL32 brings it back, but stops all sound: first switch off the amplifiers and tell the people.": "Ако кабелът е на място, връзката може да е увиснала. Връща я рестарт на 32-ката, но той спира целия звук: първо спри усилвателите и кажи на хората.",
   "Check that the SL32 is on and the USB cable is in place.": "Провери дали 32-ката е включена и USB кабелът е на място.",
   "Check that the USB cable between the SL32 and the Mac is in place.": "Провери дали USB кабелът между 32-ката и Мака е на място.",
-  "The aggregate device SR3 is missing": "Агрегатното устройство SR3 липсва",
   "Mac, Audio MIDI Setup": "Мак, Audio MIDI Setup",
-  "SuperRack takes and sends the sound through SR3.": "SuperRack приема и изпраща звука през SR3.",
-  "There is no “SR3” among the audio devices": "Няма „SR3“ сред аудио устройствата",
-  "Open Audio MIDI Setup and only look whether SR3 is in the list.": "Отвори Audio MIDI Setup и само погледни дали SR3 е в списъка.",
   "Different sample rates": "Различна честота на звука",
   "Mac": "Мак",
   "Everything on the way works at 48 kHz. Another value stops the sound or breaks it up.": "Всичко по пътя работи на 48 kHz. Друга стойност спира звука или го накъсва.",
@@ -1172,8 +1195,6 @@
   "The Mac says “runs”, but it is not confirmed": "Макът казва „върви“, но не е потвърдено",
   "{0} of {1} streams": "{0} от {1} потока",
   "no data": "няма данни",
-  "SR3 at {0} kHz": "SR3 на {0} kHz",
-  "SR3 is missing": "SR3 липсва",
   "snapshot “{0}”": "снимка „{0}“",
   "works": "работи",
   "not running": "не е пуснат",
@@ -1188,7 +1209,16 @@
   "not watched": "не се следи",
   "not watched#many": "не се следят",
   "Amplifiers": "Усилватели",
-  "{0}, “{1}”": "{0}, „{1}“"
+  "{0}, “{1}”": "{0}, „{1}“",
+  "There is no “{0}” among the audio devices": "Няма „{0}“ сред аудио устройствата",
+  "The aggregate device {0} is missing": "Агрегатното устройство {0} липсва",
+  "SuperRack takes and sends the sound through {0}.": "SuperRack приема и изпраща звука през {0}.",
+  "Open Audio MIDI Setup and only look whether {0} is in the list.": "Отвори Audio MIDI Setup и само погледни дали {0} е в списъка.",
+  "{0} at {1} kHz": "{0} на {1} kHz",
+  "{0} is missing": "{0} липсва",
+  "I cannot read anything of this system yet": "Още не мога да чета нищо от тази система",
+  "{0} attention": "{0} внимание",
+  "What I can read is fine": "Каквото мога да чета, е наред"
  },
  "lib/studio.mjs": {
   "not a .song": "не е .song",
@@ -1540,7 +1570,7 @@
   "Versions": "Версии",
   "Phones and access": "Телефони и достъп",
   "Key {0}": "Клавиш {0}",
-  "{0} · Svetlina Audio": "{0} · Светлина - Аудио",
+  "{0} · Light Audio": "{0} · Светлина - Аудио",
   "Replay of 22 December": "Повторение на 22.12",
   "{0}watching is stopped": "{0}наблюдението е спряно",
   "{0}everything is off": "{0}всичко е изключено",
@@ -1631,7 +1661,8 @@
   "rules, manuals, notes": "правила, ръководства, бележки",
   "Search for “{0}” in the parameters": "Търси „{0}“ в параметрите",
   "everything the console says": "всичко, което пултът казва",
-  "I found nothing.": "Нищо не намерих."
+  "I found nothing.": "Нищо не намерих.",
+  "Topology": "Топология"
  },
  "app/before.js": {
   "Not checked yet since this screen was opened. The check only reads and takes a moment.": "Още не е проверявано, откакто е отворен този екран. Проверката само чете и трае миг.",
@@ -1913,7 +1944,6 @@
  "app/ears.html": {
   "en": "bg",
   "My IEM": "Моите IEM",
-  "Svetlina": "Светлина",
   "No connection to the Mac. This may not be the present state. Are you on the church network?": "Няма връзка с Мака. Това може да не е сегашното. В мрежата на църквата ли си?",
   "Another mix": "Друг микс",
   "Useful for a musician": "Полезно за музиканта",
@@ -1933,7 +1963,8 @@
   "The others": "Останалите",
   "{0}The number is the place of the fader of this channel in your mix, from 0 to 100. Press a channel to keep it at the top. Here you only look, nothing moves.": "{0}Числото е мястото на фейдъра за този канал в твоя микс, от 0 до 100. Натисни канал, за да стои най-горе. Тук само се гледа, нищо не се мести.",
   "beats per minute, from the click": "удара в минута, от клика",
-  "last tempo, at {0}": "последно темпо, в {0}"
+  "last tempo, at {0}": "последно темпо, в {0}",
+  "Light&nbsp;Audio": "Светлина"
  },
  "app/graph.js": {
   "Main on the SL32": "Main на 32-ката",
@@ -1966,8 +1997,8 @@
  },
  "app/index.html": {
   "en": "bg",
-  "Svetlina Audio": "Светлина - Аудио",
-  "Svetlina": "Светлина",
+  "Light Audio": "Светлина - Аудио",
+  "Light": "Светлина",
   "To the content": "Към съдържанието",
   "To “Live”": "Към „На живо“",
   "Audio": "- Аудио",
@@ -2094,7 +2125,7 @@
   "The screen in the hall": "Екранът в залата",
   "Screen": "Екран",
   "Dark": "Тъмен",
-  "Light": "Светъл",
+  "Bright": "Светъл",
   "For the hall": "За залата",
   "Watching": "Наблюдение",
   "Stop watching": "Спри наблюдението",
@@ -2114,7 +2145,9 @@
   "While it is stopped, the diary and the levels are not written and I will not warn you about problems.": "Докато е спряно, дневникът и нивата не се записват и няма да те предупреждавам за проблеми.",
   "Stop": "Спри",
   "Not now": "Не сега",
-  "What we have and what is waiting. The program updates nothing by itself. This is only for a decision.": "Кое имаме и кое чака. Сега нищо не се обновява, това е за решение след празниците."
+  "What we have and what is waiting. The program updates nothing by itself. This is only for a decision.": "Кое имаме и кое чака. Сега нищо не се обновява, това е за решение след празниците.",
+  "Light&nbsp;Audio": "Светлина",
+  "Topology": "Топология"
  },
  "app/live.js": {
   "fine": "наред",
@@ -2250,15 +2283,14 @@
  },
  "app/pair.html": {
   "en": "bg",
-  "Svetlina Audio": "Светлина - Аудио",
-  "Svetlina": "Светлина",
-  "Put “Svetlina” on the home screen": "Сложи „Светлина“ на началния екран",
+  "Light Audio": "Светлина - Аудио",
+  "Put “Light Audio” on the home screen": "Сложи „Светлина“ на началния екран",
   "Your code is": "Кодът ти е",
   "Remember it. You will type it in the new icon.": "Запомни го. Ще го напишеш в новата иконка.",
   "Press “Share”": "Натисни „Споделяне“",
   "in Safari.": "в Safari.",
   "Choose “Add to Home Screen” and confirm.": "Избери „Добави към начален екран“ и потвърди.",
-  "Open “Svetlina” from the new icon. The code is typed there.": "Отвори „Светлина“ от новата иконка. Кодът се въвежда там.",
+  "Open “Light Audio” from the new icon. The code is typed there.": "Отвори „Светлина“ от новата иконка. Кодът се въвежда там.",
   "The icon is apart from the browser. If you type the code here, the icon will ask for it again.": "Иконката е отделно от браузъра. Ако въведеш кода тук, тя пак ще го поиска.",
   "I will use it only in the browser": "Ще я ползвам само в браузъра",
   "Type the code from the Mac": "Въведи кода от Мака",
@@ -2268,7 +2300,8 @@
   "phone at the console": "телефон на пулта",
   "Enter": "Влез",
   "It did not work.": "Не стана.",
-  "No connection to the Mac. Are you on the church network?": "Няма връзка с Мака. В мрежата на църквата ли си?"
+  "No connection to the Mac. Are you on the church network?": "Няма връзка с Мака. В мрежата на църквата ли си?",
+  "Light&nbsp;Audio": "Светлина"
  },
  "app/patch.js": {
   "Analog": "Аналог",
@@ -2459,8 +2492,7 @@
  },
  "app/phone.html": {
   "en": "bg",
-  "Svetlina Audio": "Светлина - Аудио",
-  "Svetlina": "Светлина",
+  "Light Audio": "Светлина - Аудио",
   "No connection to the Mac. This may be old. I am connecting again by myself. Are you on the church network?": "Няма връзка с Мака. Това може да е старо. Свързвам се пак сам. В мрежата на църквата ли си?",
   "Mockup": "Макет",
   "The buttons send nothing to the console.": "Бутоните не пращат нищо към пулта.",
@@ -2489,7 +2521,6 @@
   "No connection to the SL32.": "Няма връзка с 32-ката.",
   "The state is a recording from 22 December.": "Състоянието е запис от 22.12.",
   "The state is real.": "Състоянието е истинско.",
-  "/I see only a part|Still collecting": "/Виждам само част|Още събирам",
   "Watching is stopped": "Наблюдението е спряно",
   "{0} I am not watching the sound. It is started from the Mac.": "{0} не следя звука. Пуска се от Мака.",
   "There is a problem with the sound": "Има проблем със звука",
@@ -2510,9 +2541,11 @@
   "And {0} more for the technician": "И още {0} за техника",
   "thing": "нещо",
   "things": "неща",
-  "({0}) Svetlina Audio": "({0}) Светлина - Аудио",
+  "({0}) Light Audio": "({0}) Светлина - Аудио",
   "{0} quieter": "{0} по-тихо",
-  "{0} louder": "{0} по-силно"
+  "{0} louder": "{0} по-силно",
+  "Light&nbsp;Audio": "Светлина",
+  "/I see only a part|Still collecting|What I can read": "/Виждам само част|Още събирам|Каквото мога да чета"
  },
  "app/plan.js": {
   "Consoles": "Пултове",
@@ -2535,8 +2568,7 @@
  },
  "app/screen.html": {
   "en": "bg",
-  "Svetlina Audio": "Светлина - Аудио",
-  "Svetlina": "Светлина",
+  "Light Audio": "Светлина - Аудио",
   "No connection. What is on the screen may be old.": "Няма връзка. Това на екрана може да е старо.",
   "Mockup": "Макет",
   "The buttons send nothing.": "Бутоните не пращат нищо.",
@@ -2551,7 +2583,8 @@
   "Watching has been stopped {0}": "Наблюдението е спряно {0}",
   "Video": "Видео",
   "Lights": "Светлини",
-  "{0}{1}: not connected yet": "{0}{1}: още не е свързано"
+  "{0}{1}: not connected yet": "{0}{1}: още не е свързано",
+  "Light&nbsp;Audio": "Светлина"
  },
  "app/system.js": {
   "IEM of…": "IEM на…",
@@ -2648,7 +2681,7 @@
   "disabled title=\"The file is not in the folder manuals yet\"": "disabled title=\"Файлът още не е свален от Dropbox\""
  },
  "tools/app.m": {
-  "Svetlina Audio": "Светлина - Аудио",
+  "Light Audio": "Светлина - Аудио",
   "Stop watching…": "Спри наблюдението…",
   "Starting…": "Пускам…",
   "Stop watching?": "Да спра ли наблюдението?",
@@ -2656,7 +2689,7 @@
   "Stop watching": "Спри наблюдението",
   "Cancel": "Отказ",
   "Watching is stopped.": "Наблюдението е спряно.",
-  "It is started from the menu “Svetlina Audio” → “Start watching”.": "Пуска се от менюто „Светлина - Аудио“ → „Пусни наблюдението“.",
+  "It is started from the menu “Light Audio” → “Start watching”.": "Пуска се от менюто „Светлина - Аудио“ → „Пусни наблюдението“.",
   "Start watching": "Пусни наблюдението",
   "Urgent": "Спешно",
   "Attention": "Внимание",
@@ -2681,11 +2714,15 @@
   "Minimize": "Смали"
  },
  "tools/build-app.sh": {
-  "Svetlina Audio.app": "Светлина - Аудио.app",
-  "$OUT/Svetlina Audio.app": "$OUT/Светлина - Аудио.app",
-  "Svetlina Audio": "Светлина - Аудио",
+  "Light Audio.app": "Светлина - Аудио.app",
+  "$OUT/Light Audio.app": "$OUT/Светлина - Аудио.app",
+  "Light Audio": "Светлина - Аудио",
   "Reads the state of the consoles over the network. Changes nothing.": "Чете състоянието на пултовете по мрежата. Нищо не променя.",
-  "The program and its diary are on the external disk.": "Програмата и дневникът ѝ са на външния диск."
+  "The program and its diary are on the external disk.": "Програмата и дневникът ѝ са на външния диск.",
+  "LightAudio": "SvetlinaAudio",
+  "$B/MacOS/LightAudio": "$B/MacOS/SvetlinaAudio",
+  "${ID:-local.light-audio}": "${ID:-local.church.svetlina}",
+  "local.light-audio.watch-$PORT": "local.church.svetlina.watch-$PORT"
  },
  "tools/release.mjs": {
   "Write what is new: release.mjs \"…\"": "Напиши какво е новото: release.mjs \"…\"",
@@ -2742,8 +2779,263 @@
   "The sound works. Full snapshots of both consoles, AVB without errors.": "Звукът работи. Пълни снимки на двата пулта, AVB без грешки."
  },
  "ui/app.webmanifest": {
-  "Svetlina Audio": "Светлина - Аудио",
-  "Svetlina": "Светлина",
-  "en": "bg"
+  "Light Audio": "Светлина - Аудио",
+  "en": "bg",
+  "Light\\u00a0Audio": "Светлина"
+ },
+ "lib/readers.mjs": {
+  "it has no “cards” or no “start”": "няма „cards“ или „start“",
+  "I do not see it": "Не го виждам",
+  "I see it": "Виждам го",
+  "The reader stopped: {0}": "Четецът спря: {0}"
+ },
+ "app/map.js": {
+  "What stops with it": "Какво спира с него",
+  "The numbers in the computer": "Номерата в компютъра",
+  "Questions to a person": "Въпроси към човек",
+  "What has to be written": "Какво трябва да се напише",
+  "No connection is written": "Не е записана връзка",
+  "inputs {0}": "входове {0}",
+  "outputs {0}": "изходи {0}",
+  "To correct in topology.json": "За поправяне в topology.json",
+  "Readers that do not start": "Четци, които не тръгват",
+  "Drawn from topology.json.": "Нарисувано от topology.json.",
+  "This is the arrangement for which the program was written. Another building describes its own in topology.json.": "Това е подредбата, за която е писана програмата. Друга сграда описва своята в topology.json.",
+  " The other pages do not know these devices yet: {0}.": " Другите страници още не познават тези уреди: {0}.",
+  "The devices": "Уредите",
+  "Device": "Уред",
+  "Layers inside": "Слоеве вътре",
+  "How it is read": "Как се чете",
+  "I cannot read the topology now.": "Сега не мога да прочета топологията.",
+  "channel": "канал",
+  "channels": "канала",
+  "muted": "заглушен",
+  "open": "отворен"
+ },
+ "readers/presonus-studiolive.mjs": {
+  "Its address is not in site.json": "Адресът му го няма в site.json",
+  "scene “{0}”": "сцена „{0}“"
+ },
+ "topology.example.json": {
+  "Your sound system in one file. Copy it to topology.json, beside site.json, and describe what you have. docs/your-system.md explains every word. This example is the arrangement for which the program was written.": "Звуковата система в един файл. Копирай го като topology.json до site.json и опиши какво имаш. docs/your-system.md обяснява всяка дума. Примерът е подредбата, за която е писана програмата.",
+  "Hall and stage, Sunday service": "Зала и сцена, неделна служба",
+  "the microphones come in here, the in-ear mixes and the finished sound go out from here": "тук влизат микрофоните, оттук излизат миксовете за IEM и готовият звук",
+  "plugins on the voices and the instruments": "плъгини за гласовете и инструментите",
+  "here somebody mixes for the hall": "тук се миксира за залата",
+  "records every channel on its own track": "записва всеки канал на отделна писта",
+  "the people in the hall": "хората в залата",
+  "the musicians, in their ears": "музикантите, в IEM",
+  "voices and instruments": "гласове и инструменти",
+  "in-ear mixes": "миксове за IEM",
+  "recording": "запис"
+ },
+ "devices/allen-heath-avantis.json": {
+  "sockets and cards": "букси и карти",
+  "input channels": "входни канали",
+  "groups, mixes and matrices": "групи, миксове и матрици",
+  "mains": "Main",
+  "outputs": "изходи",
+  "MIDI over TCP. The maker publishes the document.": "MIDI през TCP. Производителят публикува документа."
+ },
+ "devices/allen-heath-dlive.json": {
+  "sockets and cards": "букси и карти",
+  "input channels": "входни канали",
+  "groups, mixes and matrices": "групи, миксове и матрици",
+  "mains": "Main",
+  "outputs": "изходи",
+  "MIDI over TCP. The maker publishes the document.": "MIDI през TCP. Производителят публикува документа."
+ },
+ "devices/allen-heath-sq.json": {
+  "sockets, SLink and card": "букси, SLink и карта",
+  "input channels": "входни канали",
+  "groups, mixes and matrices": "групи, миксове и матрици",
+  "outputs": "изходи",
+  "MIDI over TCP. The maker publishes the document.": "MIDI през TCP. Производителят публикува документа."
+ },
+ "devices/apple-mac.json": {
+  "macOS 15.2, Apple silicon, December 2026": "macOS 15.2, Apple silicon, декември 2026",
+  "device inputs": "входове на устройството",
+  "device outputs": "изходи на устройството",
+  "The tools of macOS itself: AVB streams and errors, audio devices and what they are joined from, programs, free space.": "Инструментите на самата macOS: AVB потоци и грешки, аудио устройства и от какво са сглобени, програми, свободно място.",
+  "An aggregate device numbers its channels one part after the other. If the order of the parts changes, every number after it changes too.": "Агрегатното устройство номерира каналите си част след част. Ако редът на частите се смени, сменя се и всеки номер след това."
+ },
+ "devices/behringer-wing.json": {
+  "sources": "източници",
+  "input channels": "входни канали",
+  "buses, mains and matrices": "шини, Main и матрици",
+  "outputs": "изходи",
+  "OSC over UDP, and a faster protocol of its own. Described by Patrick-Gilles Maillot.": "OSC през UDP и по-бърз собствен протокол. Описани от Patrick-Gilles Maillot.",
+  "In the notes of its author only one program at a time can subscribe to changes over OSC.": "По бележките на автора само една програма наведнъж може да следи промените през OSC."
+ },
+ "devices/behringer-x32-midas-m32.json": {
+  "sockets, AES50 and card": "букси, AES50 и карта",
+  "input channels": "входни канали",
+  "buses, matrices and DCA": "шини, матрици и DCA",
+  "outputs": "изходи",
+  "OSC over UDP. Described in detail by Patrick-Gilles Maillot, not by the maker.": "OSC през UDP. Подробно описан от Patrick-Gilles Maillot, не от производителя.",
+  "The same messages that read can also change. A guard comes first: only questions, never a value.": "Със същите съобщения и се чете, и се променя. Първо се прави пазач: само въпроси, никога стойност."
+ },
+ "devices/cockos-reaper.json": {
+  "device inputs": "входове на устройството",
+  "tracks": "писти",
+  "device outputs": "изходи на устройството",
+  "OSC and a web page of its own, both switched on in its preferences.": "OSC и собствена уеб страница, и двете се включват в настройките ѝ."
+ },
+ "devices/dbx-venu360.json": {
+  "inputs": "входове",
+  "processing": "обработка",
+  "outputs": "изходи",
+  "We do not read it, on purpose. A mistake in a crossover can burn speakers and hurt ears.": "Нарочно не го четем. Грешка в кросоувъра може да изгори колони и да увреди слуха.",
+  "Look at it with your eyes. Do not let a program near it.": "Гледа се с очи. Програма не се допуска до него."
+ },
+ "devices/presonus-studio-one-5.json": {
+  "version 5.5.2, December 2026": "версия 5.5.2, декември 2026",
+  "device inputs": "входове на устройството",
+  "song inputs": "входове на песента",
+  "tracks": "писти",
+  "mixer": "миксер",
+  "song outputs": "изходи на песента",
+  "The saved song (a zip with XML), and its own remote service for what it is doing now. Not published.": "Записаната песен (zip с XML) и собствената ѝ отдалечена услуга за това какво прави сега. Не е публикувано."
+ },
+ "devices/presonus-studiolive-24r.json": {
+  "firmware 2.8.2, December 2026": "фърмуер 2.8.2, декември 2026",
+  "sockets and network inputs": "букси и мрежови входове",
+  "input channels": "входни канали",
+  "groups and mixes": "групи и миксове",
+  "outputs and network sends": "изходи и изпращане по мрежата",
+  "UCNet, TCP 53000. The maker has not published it.": "UCNet, TCP 53000. Производителят не го е публикувал."
+ },
+ "devices/presonus-studiolive-32-series3.json": {
+  "firmware 2.8.2, December 2026": "фърмуер 2.8.2, декември 2026",
+  "sockets and network inputs": "букси и мрежови входове",
+  "input channels": "входни канали",
+  "groups and mixes": "групи и миксове",
+  "outputs and network sends": "изходи и изпращане по мрежата",
+  "UCNet, TCP 53000. The maker has not published it.": "UCNet, TCP 53000. Производителят не го е публикувал.",
+  "From firmware 3.x the clock on the AVB network works in another way. We have not tried this program with it.": "От фърмуер 3.x тактът в AVB мрежата работи по друг начин. Не сме пробвали програмата с него."
+ },
+ "devices/soundcraft-ui.json": {
+  "sockets": "букси",
+  "input channels": "входни канали",
+  "subgroups, AUX and VCA": "подгрупи, AUX и VCA",
+  "outputs": "изходи",
+  "The WebSocket of its own web page. There is an open library for it.": "WebSocket на собствената му уеб страница. Има отворена библиотека за него."
+ },
+ "devices/waves-superrack-performer.json": {
+  "version 14.30, December 2026": "версия 14.30, декември 2026",
+  "inputs": "входове",
+  "racks": "ракове",
+  "outputs": "изходи",
+  "Its session file, read from a private copy. Not a published format.": "Файлът на сесията му, прочетен от отделно копие. Форматът не е публикуван.",
+  "The levels inside it are not read. It numbers its channels by the audio device it uses, so write the parts of that device in the topology in their real order.": "Нивата вътре не се четат. Номерира каналите си по аудио устройството, което използва, затова частите му се пишат в топологията в истинския им ред."
+ },
+ "devices/yamaha-tf-ql-cl.json": {
+  "sockets and Dante": "букси и Dante",
+  "input channels": "входни канали",
+  "mixes and matrices": "миксове и матрици",
+  "outputs": "изходи",
+  "A text protocol over TCP. Described by volunteers for TF; by their words much of it holds for QL, CL and DM3.": "Текстов протокол през TCP. Описан от доброволци за TF; по думите им голяма част важи и за QL, CL и DM3."
+ },
+ "devices/links.json": {
+  "Analogue cable": "Аналогов кабел",
+  "Nobody can ask a cable. The program sees only what leaves one device and what enters the next.": "Кабел не може да се пита. Програмата вижда само какво излиза от единия уред и какво влиза в следващия.",
+  "USB audio": "USB аудио",
+  "macOS says whether the device is there.": "macOS казва дали устройството е там.",
+  "macOS tells about its own streams and errors, and each StudioLive console about what it hears.": "macOS казва за своите потоци и грешки, а всеки пулт StudioLive казва какво чува.",
+  "The open tool netaudio lists the devices, their channels and who listens to whom, without Dante Controller.": "Отвореният инструмент netaudio показва уредите, каналите им и кой кого слуша, без Dante Controller.",
+  "We know of no open description. What is patched can perhaps be read from the session of the Waves program.": "Не знаем отворено описание. Връзките може би се четат от сесията на програмата на Waves.",
+  "Streams are announced on the network. Nobody has tried it with this program.": "Потоците се обявяват в мрежата. Никой не го е пробвал с тази програма.",
+  "The console at its end knows whether it is there.": "Пултът в края ѝ знае дали я има.",
+  "The device at its end knows whether it is there.": "Уредът в края ѝ знае дали я има.",
+  "Inside the computer": "Вътре в компютъра",
+  "From one program to another, through a virtual device or the same interface.": "От една програма в друга, през виртуално устройство или същия интерфейс.",
+  "The internet": "Интернет",
+  "Whether the people at home hear it, is known only by the service that sends the stream.": "Дали хората вкъщи го чуват, знае само услугата, която излъчва."
+ },
+ "devices/network-switch.json": {
+  "Network switch": "Мрежов суич",
+  "port in": "порт за вход",
+  "port out": "порт за изход",
+  "Some switches tell the state of their ports. Nobody has tried it with this program.": "Някои суичове казват състоянието на портовете си. Никой не го е пробвал с тази програма."
+ },
+ "devices/obs-studio.json": {
+  "device inputs": "входове на устройството",
+  "sources and mixer": "източници и миксер",
+  "the stream": "излъчването",
+  "A WebSocket of its own, part of OBS from version 28. The project publishes the document.": "Собствен WebSocket, част от OBS от версия 28. Проектът публикува документа.",
+  "The same connection can also start and stop the stream. Only questions, never a command.": "Със същата връзка излъчването може и да се пусне, и да се спре. Само въпроси, никога команда."
+ },
+ "devices/propresenter.json": {
+  "media": "видео и звук",
+  "audio output": "аудио изход",
+  "A network API of its own. The maker publishes the document.": "Собствен мрежов API. Производителят публикува документа.",
+  "The same API can also change what is on the screen. Only questions, never a command.": "Със същия API може и да се смени какво е на екрана. Само въпроси, никога команда."
+ },
+ "devices/stage-box.json": {
+  "Stage box": "Сценична кутия",
+  "sockets": "букси",
+  "outputs": "изходи",
+  "The console to which it belongs usually knows whether it is there. Write in “name” which one it is.": "Пултът, към който е свързана, обикновено знае дали я има. В „name“ напиши коя е."
+ },
+ "devices/windows-pc.json": {
+  "Windows computer": "Компютър с Windows",
+  "device inputs": "входове на устройството",
+  "device outputs": "изходи на устройството",
+  "The program runs on a Mac and sees nothing inside another computer. A small helper would have to run there.": "Програмата върви на Мак и не вижда нищо вътре в друг компютър. Там трябва да върви малък помощник."
+ },
+ "lib/topology.mjs": {
+  "this program can read it. It was tried on ours, not on yours": "програмата може да го чете. Пробвано е на нашия уред, не на твоя",
+  "others have described how it is read. Nobody here has tried": "други са описали как се чете. Тук никой не го е пробвал",
+  "nobody here knows how to read it yet": "тук още никой не знае как се чете",
+  "it is not read. The screen says “I do not know”": "не се чете. На екрана пише „Не знам“",
+  "it has no card yet": "още няма карта",
+  "There are no devices. Begin with “devices”.": "Няма уреди. Започни с „devices“.",
+  "“{0}” has to be described in { }.": "„{0}“ трябва да се опише в { }.",
+  "“{0}”: write which card it has, or “end” if people hear it there.": "„{0}“: напиши коя карта има, или „end“, ако там го слушат хора.",
+  "Make a card for “{0}” in devices/. Another card of the same kind is a good beginning.": "Направи карта за „{0}“ в devices/. Друга карта от същия вид е добро начало.",
+  "“{0}” runs on “{1}”, but there is no such device.": "„{0}“ върви на „{1}“, но няма такъв уред.",
+  "“{0}”: a joined part has an unknown kind, “{1}”.": "„{0}“: една от сглобените части е от непознат вид, „{1}“.",
+  "{0}: there is no device “{1}”.": "{0}: няма уред „{1}“.",
+  "{0}: “{1}” is not a known kind of connection. The known ones are in devices/links.json.": "{0}: „{1}“ не е познат вид връзка. Познатите са в devices/links.json.",
+  "{0}: channels are written like “1-24” or “7”.": "{0}: каналите се пишат така: „1-24“ или „7“.",
+  "{0}: {1} channels go out, but {2} come in.": "{0}: излизат {1} канала, а влизат {2}.",
+  "{0}: “{1}” sends {2} channels by {3}, not {4}.": "{0}: „{1}“ изпраща {2} канала по {3}, не {4}.",
+  "{0}: “{1}” takes {2} channels by {3}, not {4}.": "{0}: „{1}“ приема {2} канала по {3}, не {4}.",
+  "Two sounds enter the same place: {0} and {1}, {2} {3}.": "Два звука влизат на едно и също място: {0} и {1}, {2} {3}.",
+  "“{0}” needs at least two places in “goes”.": "„{0}“ има нужда от поне две места в „goes“.",
+  "“{0}” goes through “{1}”, but there is no such device.": "„{0}“ минава през „{1}“, но няма такъв уред.",
+  "“{0}”: nothing connects “{1}” to “{2}”.": "„{0}“: нищо не свързва „{1}“ с „{2}“.",
+  "Where does “{0}” end? “{1}” is neither a place where people hear it (“end”) nor a program that records.": "Къде свършва „{0}“? „{1}“ нито е място, където го слушат хора („end“), нито програма, която записва.",
+  "Which sounds are there and by which road do they go? Write them in “flows”.": "Кои звуци има и по кой път минават? Запиши ги във „flows“.",
+  "No sound goes through “{0}”. Is a road missing, or is it not used?": "През „{0}“ не минава звук. Път ли липсва, или не се използва?",
+  "There are {0} roads with a clock of their own: {1}. Which device gives the clock on each of them?": "Има {0} вида връзки със собствен такт: {1}. Кой уред дава такта на всяка от тях?",
+  "Write a reader for “{0}” ({1}). {2}": "Напиши четец за „{0}“ ({1}). {2}",
+  "Find out how “{0}” ({1}) can be read. {2}": "Разбери как може да се чете „{0}“ ({1}). {2}",
+  "Find out how the network {0} can be seen. {1}": "Разбери как може да се види мрежата {0}. {1}"
+ },
+ "tools/topology.mjs": {
+  "What stops with it": "Какво спира с него",
+  "The numbers in the computer": "Номерата в компютъра",
+  "Questions to a person": "Въпроси към човек",
+  "What has to be written": "Какво трябва да се напише",
+  "{0} to {1}": "{0} до {1}",
+  "A sound system without a name": "Звукова система без име",
+  "To correct in the file": "За поправяне във файла",
+  "The roads of the sound": "Пътищата на звука",
+  " and ": " и ",
+  "   {0} {1}, {2} layers on the way: {3}": "   {0} {1}, {2} слоя по пътя: {3}",
+  "device": "уред",
+  "devices": "уреда",
+  "layers not known": "слоевете не са известни",
+  "{0} in": "{0} входа",
+  "{0} out": "{0} изхода",
+  "inputs {0}": "входове {0}",
+  "outputs {0}": "изходи {0}",
+  "What can be read today": "Какво може да се чете днес",
+  "   careful: {0}": "   внимание: {0}",
+  "The pages of the program": "Страниците на програмата",
+  "“Topology” shows all of it. “Connections”, “Levels” and “Draft” were not drawn for: {0}": "„Топология“ показва всичко. „Връзки“, „Нива“ и „Чернова“ не са рисувани за: {0}",
+  "know these devices, but were drawn for more of them. Some places will be empty.": "познават тези уреди, но са рисувани за повече. Някои места ще са празни.",
+  "were drawn for this arrangement": "са рисувани за тази подредба"
  }
 }

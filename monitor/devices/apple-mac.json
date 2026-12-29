@@ -1,0 +1,16 @@
+{
+ "name": "Mac",
+ "kind": "computer",
+ "status": "tried",
+ "on": "macOS 15.2, Apple silicon, December 2026",
+ "layers": [
+  "device inputs",
+  "device outputs"
+ ],
+ "way": "The tools of macOS itself: AVB streams and errors, audio devices and what they are joined from, programs, free space.",
+ "reader": [
+  "lib/mac.mjs"
+ ],
+ "careful": "An aggregate device numbers its channels one part after the other. If the order of the parts changes, every number after it changes too.",
+ "source": []
+}

@@ -1,0 +1,16 @@
+{
+ "name": "Allen & Heath dLive",
+ "kind": "console",
+ "status": "described",
+ "layers": [
+  "sockets and cards",
+  "input channels",
+  "groups, mixes and matrices",
+  "mains",
+  "outputs"
+ ],
+ "way": "MIDI over TCP. The maker publishes the document.",
+ "source": [
+  "https://www.allen-heath.com/content/uploads/2023/05/dLive-MIDI-Over-TCP-Protocol-V1.9.pdf"
+ ]
+}

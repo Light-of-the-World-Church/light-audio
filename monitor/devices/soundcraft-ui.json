@@ -1,0 +1,17 @@
+{
+ "name": "Soundcraft Ui12, Ui16, Ui24R",
+ "kind": "console",
+ "status": "described",
+ "layers": [
+  "sockets",
+  "input channels",
+  "subgroups, AUX and VCA",
+  "Master",
+  "outputs"
+ ],
+ "way": "The WebSocket of its own web page. There is an open library for it.",
+ "source": [
+  "https://github.com/fmalcher/soundcraft-ui",
+  "https://fmalcher.github.io/soundcraft-ui/more/websocket"
+ ]
+}

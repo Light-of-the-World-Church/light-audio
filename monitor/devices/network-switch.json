@@ -1,0 +1,11 @@
+{
+ "name": "Network switch",
+ "kind": "network",
+ "status": "idea",
+ "layers": [
+  "port in",
+  "port out"
+ ],
+ "way": "Some switches tell the state of their ports. Nobody has tried it with this program.",
+ "source": []
+}

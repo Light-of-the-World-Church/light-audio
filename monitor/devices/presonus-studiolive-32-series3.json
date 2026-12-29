@@ -1,0 +1,32 @@
+{
+ "name": "PreSonus StudioLive 32 Series III",
+ "kind": "console",
+ "status": "tried",
+ "on": "firmware 2.8.2, December 2026",
+ "layers": [
+  "sockets and network inputs",
+  "input channels",
+  "groups and mixes",
+  "Main",
+  "outputs and network sends"
+ ],
+ "in": {
+  "analog": 32,
+  "avb": 64,
+  "usb": 64
+ },
+ "out": {
+  "avb": 64,
+  "usb": 64
+ },
+ "channels": 32,
+ "way": "UCNet, TCP 53000. The maker has not published it.",
+ "reader": [
+  "lib/ucnet.mjs",
+  "lib/state.mjs"
+ ],
+ "careful": "From firmware 3.x the clock on the AVB network works in another way. We have not tried this program with it.",
+ "source": [
+  "https://github.com/featherbear/presonus-studiolive-api"
+ ]
+}

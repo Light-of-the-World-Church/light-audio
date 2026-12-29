@@ -27,6 +27,9 @@ consoles, macOS, SuperRack, Studio One
 | `lang/bg.json` | the Bulgarian text of everything the program says |
 | `golden/` | what the look before December 2026 could do; a test fails if something of it is lost |
 | `replay/` | an incident and two consoles with invented names, for the tests and for `--demo` |
+| `topology.example.json` | the description of our arrangement; the own one is `../topology.json` |
+| `devices/` | one card for each kind of device, and `links.json` for the kinds of connections; its `README.md` explains the fields |
+| `readers/` | one file for each kind of device that the program itself does not know; its `README.md` is the contract |
 | `ui/` | the icons and the description of the web app |
 
 ### `lib/`: reading
@@ -39,12 +42,14 @@ consoles, macOS, SuperRack, Studio One
 | `mac.mjs` | what macOS says about AVB, devices, programs and the disk |
 | `superrack.mjs` | the session of SuperRack Performer, from a copy |
 | `studio.mjs`, `daw.mjs` | the saved song of Studio One; what Studio One says it is doing now (with a guard of its own) |
+| `readers.mjs` | runs the readers from `readers/`, cleans what they say, and survives one that breaks |
 | `site.mjs` | `site.json`, and where the two outside libraries are |
 
 ### `lib/`: understanding
 
 | File | What it does |
 |---|---|
+| `topology.mjs` | the description of the building: what is wrong in it, the roads, what stops with what, what can be read. **Which of our five devices are present is decided here** |
 | `sound.mjs` | what works, what does not, where, why, what to try |
 | `wiring.mjs`, `patch.mjs`, `plan.mjs`, `loops.mjs` | the connections: as a flat list, as a patch bay, as a diagram, and whether a sound comes back to itself |
 | `card.mjs` | everything about one channel, and where its sound stops |
@@ -71,6 +76,7 @@ consoles, macOS, SuperRack, Studio One
 |---|---|
 | `index.html`, `app.js`, `app.css` | the frame, the four places, search, settings |
 | `before.js`, `onair.js`, `after.js`, `system.js` | one for each place |
+| `map.js` | *Topology*: drawn only from the description, so it is the same for any system |
 | `patch.js`, `plan.js`, `cables.css`, `draft.js` | the connections and the draft |
 | `card.js`, `graph.js`, `manual.js`, `note.js` | the sheets: a channel, its levels back in time, a manual, a note |
 | `phone.html`, `ears.html`, `screen.html`, `pair.html` | the pages for a volunteer, a musician, a screen on the wall, and the code |
@@ -80,6 +86,7 @@ consoles, macOS, SuperRack, Studio One
 
 | File | What it does |
 |---|---|
+| `topology.mjs` | reads a description and says what follows from it, in words, as a drawing or for a program; prints the table of the cards |
 | `lang.mjs` | makes a copy in another language, and checks the dictionary |
 | `release.mjs` | tests the folder and offers it as a new version |
 | `build-app.sh`, `app.m`, `latency.c` | the window for the Mac, and the small program that asks macOS for the delay |
@@ -106,6 +113,7 @@ node server.mjs --demo | --live | --replay
 | Variable | |
 |---|---|
 | `AUDIOSYSTEM_SITE` | another `site.json` |
+| `AUDIOSYSTEM_TOPOLOGY` | another `topology.json` |
 | `AUDIOSYSTEM_VENDOR` | another folder with the two libraries |
 | `AUDIOSYSTEM_S1HELP` | another folder with the help of Studio One |
 
@@ -116,6 +124,7 @@ node server.mjs --demo | --live | --replay
 | `/`, `/phone`, `/ears`, `/screen`, `/pair` | the pages |
 | `/api/state`, `/api/events` | everything about now; the same as a stream |
 | `/api/patch`, `/api/was`, `/api/whatif` | the connections now, before, and in the draft |
+| `/api/topology` | the description, with what is seen of each device now |
 | `/api/card`, `/api/history`, `/api/day`, `/api/days` | a channel, its levels, a day |
 | `/api/preflight`, `/api/good`, `/api/since` | the check, *Now everything works*, what changed |
 | `/api/judge`, `/api/ack`, `/api/comment`, `/api/answer`, `/api/ask` | what a person tells the program |
