@@ -579,7 +579,20 @@
   "/no changes": "/Няма промени",
   "/X32, scene “Sunday”$": "/X32, сцена „Sunday“$",
   "/1 to 512": "/1 до 512",
-  "/X32, scene “Sunday”": "/X32, сцена „Sunday“"
+  "/X32, scene “Sunday”": "/X32, сцена „Sunday“",
+  "The SL32 is on, but I do not see it": "32-ката работи, но аз не я виждам",
+  "The sound does not depend on this connection.": "Звукът не зависи от тази връзка.",
+  "The consoles are on, only I do not see them": "Пултовете работят, само аз не ги виждам",
+  "I see only a part of the system": "Виждам само част от системата",
+  "No connection to SL32": "Нямам връзка с 32-ката",
+  "/Local Network": "/Локална мрежа",
+  "/“DRUMS”": "/„DRUMS“",
+  "/Mac \\(6\\d s\\)": "/Мака \\(6\\d s\\)",
+  "/16:00:0\\d.*“DRUMS”.*Kick, Snare": "/16:00:0\\d.*„DRUMS“.*Kick, Snare",
+  "/Nothing is heard in the hall": "/В залата не се чува",
+  "/restart": "/рестартира",
+  "Voice: Comp switched off, Comp changed": "Voice: Comp е изключен, Comp е пипан",
+  "Bass: Gate added, Amp removed": "Bass: Gate е добавен, Amp е махнат"
  },
  "lib/access.mjs": {
   "volunteer": "доброволец",
