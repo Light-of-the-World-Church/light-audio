@@ -1,6 +1,7 @@
 #!/bin/zsh
 # build-app.sh: builds "Light Audio.app" for this Mac from app.m (a window, and apart from it a guard that keeps the monitor running).
 # Never build over an app that is running: give another folder. A rebuilt app may have to be allowed again by macOS (disk, local network).
+# Keep one copy only. After a restart of the Mac, macOS looked for the permission for the local network in an older copy with the same identifier, and the new one heard nothing (seen on 2026-12-30).
 # Usage: zsh build-app.sh [folder]   (default: ~/Applications). It does NOT start by itself at login.
 # For tests: PORT=8799 ARGS="--replay" zsh build-app.sh <folder>, then run it with LIGHT_AUDIO_TEST=<picture.png>
 set -e

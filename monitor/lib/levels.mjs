@@ -57,14 +57,16 @@ export function groupsOf(c32, n) { const c = c32.channels[n - 1]; return [...(c.
 // Somebody speaks into a closed microphone, or the band plays while its group is on mute. Judged only while both consoles send levels; nothing is changed, it is only said.
 // voices: a strong signal on the 24R, the channel on the 32 is closed, and the Main is quiet (else it is a spare microphone near the band). bands: two or more members of a muted group play.
 export class MutedWatch {
-  constructor(voice = 4000, band = 10000) { this.voice = voice; this.band = band; this.since = new Map(); }
+  constructor(voice = 4000, band = 10000, pause = 8000, hold = 30000) { Object.assign(this, { voice, band, pause, hold }); this.since = new Map(); this.shut = new Map(); }
   update({ trace, c32, L32, L24 }, t = Date.now()) {
-    if (!c32 || !L32?.full || !L24?.full) { this.since.clear(); return null; }
+    if (!c32 || !L32?.full || !L24?.full) { this.since.clear(); this.shut.clear(); return null; }
     const on = new Set(), held = (k, ms) => { on.add(k); if (!this.since.has(k)) this.since.set(k, t); return t - this.since.get(k) >= ms; }, plays = (x) => { const a = x.stageCh && L24.ch[x.stageCh - 1]; return !!(a?.playing && a.strong); };
     const quiet = L32.main === null || L32.main < -45, voices = [], bands = [];
     for (const x of trace.filter(plays)) { const why = x.mute ? 'the channel is muted' : !(x.fader > 0) ? 'the fader is down' : ''; if (why && quiet && held(`v${x.n}`, this.voice)) voices.push({ n: x.n, name: x.name || String(x.n), why }); }
     const muted = new Map(); for (const x of trace.filter((y) => !y.mute && y.fader > 0 && plays(y))) { const g = groupsOf(c32, x.n), c = c32.channels[x.n - 1]; if (g.length && !c.toMain && g.every((z) => z.mute)) muted.set(g[0].name, [...(muted.get(g[0].name) || []), x.name]); }
-    for (const [name, who] of muted) if (who.length >= 2 && held(`g${name}`, this.band)) bands.push({ name, who });
+    // On 2026-12-30 this warning went on and off six times in five minutes, because a drummer stops between the hits, and people restarted everything else. So it now stays for a while.
+    for (const [name, who] of muted) if (who.length >= 2 || quiet) { const w = this.shut.get(name) || { since: t, who: new Set() }; w.last = t; w.quiet = quiet; for (const x of who) w.who.add(x); this.shut.set(name, w); }
+    for (const [name, w] of this.shut) { w.told ||= w.last - w.since >= this.band; const open = ![...(c32.aux || []), ...(c32.sub || [])].some((g) => g.name === name && g.mute); if (open || t - w.last > (w.told ? this.hold : this.pause)) this.shut.delete(name); else if (w.told) bands.push({ name, who: [...w.who], quiet: w.quiet && quiet }); }
     for (const k of this.since.keys()) if (!on.has(k)) this.since.delete(k); return { voices, bands };
   }
 }

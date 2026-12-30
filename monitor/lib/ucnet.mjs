@@ -5,7 +5,8 @@ import { EventEmitter } from 'node:events';
 import dgram from 'node:dgram';
 import net from 'node:net';
 import path from 'node:path';
-import { flatten, dropPrivate, isPrivate, plain } from './state.mjs'; import { VENDOR } from './site.mjs';
+import { execFile } from 'node:child_process';
+import { flatten, dropPrivate, isPrivate, plain } from './state.mjs'; import { PORT, announced, answered, talkedTo, useful } from './find.mjs'; import { VENDOR } from './site.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -39,17 +40,23 @@ const MS_PATH = { LINE: 'line', RETURN: 'return', FXRETURN: 'fxreturn', TALKBACK
 
 const LISTED = /^stageboxsetup\/avb_src_\d+_\d+$/;
 export class ConsoleLink extends EventEmitter {
-  constructor({ id, host, meters = false }) { super(); Object.assign(this, { id, host, meters, flat: new Map(), online: false, blocked: [], tries: 0, stopped: false }); }
+  // host: where it was the last time or where site.json says. given: another address to try. more(): addresses from other sources, asked only while the console is not found.
+  constructor({ id, host, given = null, more = async () => [], meters = false, reach = probe, client = guardedClient }) { super(); Object.assign(this, { id, host, given, more, meters, reach, make: client, at: null, wrong: new Map(), flat: new Map(), online: false, blocked: [], tries: 0, tried: 0, stopped: false }); }
   start() { this.#attempt(); return this; }
-  setHost(host) { if (host && host !== this.host) { this.host = host; this.emit('host', host); if (!this.online) { clearTimeout(this.timer); this.#attempt(); } } }
+  // The console has said where it is. While the connection works nothing is changed; when it breaks, the library notices within a few seconds and the next announcement leads to the new address.
+  setHost(host) {
+    if (!host || this.online) return; this.wrong.delete(host); const moved = host !== this.host; this.host = host;
+    if (!this.busy && !this.stopped && (moved || (this.unreached && Date.now() - this.tried > 5000))) { clearTimeout(this.timer); this.#attempt(); } // it has just been switched on: no need to wait for the next turn
+  }
+  async #where() { for (const h of new Set([this.host, this.given, ...(await this.more().catch(() => []))])) { if (this.stopped) return null; if (h && !(Date.now() - this.wrong.get(h) < 600000) && await this.reach(h, PORT)) return h; } return null; }
 
   async #attempt() {
-    if (this.stopped || this.busy || !this.host) return;
-    this.busy = true;
-    const reachable = await probe(this.host, 53000);
+    if (this.stopped || this.busy) return;
+    this.busy = true; this.tried = Date.now(); const want = this.host, at = await this.#where();
     if (this.stopped) return;
-    if (!reachable) { this.busy = false; return this.#later(); }
-    const client = guardedClient(this.host, { meters: this.meters, onBlocked: (code) => { this.blocked.push(code); this.emit('blocked', code); } });
+    this.unreached = !at; if (!at) { this.busy = false; return this.host !== want ? this.#attempt() : this.#later(); }
+    this.at = at;
+    const client = this.make(at, { meters: this.meters, onBlocked: (code) => { this.blocked.push(code); this.emit('blocked', code); } });
     this.client = client;
     client.on('PV', (e) => this.#set(e)); client.on('PS', (e) => this.#set(e)); client.on('PC', (e) => this.#set(e));
     client.on('MS', (groups) => {
@@ -61,10 +68,12 @@ export class ConsoleLink extends EventEmitter {
     try {
       await client.connect({ clientName: 'AudioSystem read-only', clientDescription: 'Church audio monitor (read-only)', clientIdentifier: '169c221d37afa98c' });
       clearTimeout(slow);
-      if (this.client !== client) return;
-      this.flat = dropPrivate(flatten(client.dumpState().internal));
+      if (this.client !== client) return retire(client);
+      const flat = dropPrivate(flatten(client.dumpState().internal)), who = answered(this.id, flat);
+      if (who !== this.id) { this.wrong.set(at, Date.now()); if (this.host === at) this.host = null; this.#down('another console is at this address now'); return void this.emit('other', { id: who, host: at }); }
+      this.flat = flat; this.host = at;
       this.online = true; this.busy = false; this.tries = 0; this.since = Date.now();
-      this.emit('online');
+      this.emit('found', at); this.emit('online');
       if (this.meters) this.#readMeters(client).catch(() => {});
     } catch (e) { clearTimeout(slow); this.#down(String(e?.message || e)); }
   }
@@ -80,7 +89,7 @@ export class ConsoleLink extends EventEmitter {
     const was = this.online;
     this.online = false; this.busy = false;
     const c = this.client; this.client = null; try { this.meterSocket?.close(); } catch {} this.meterSocket = null;
-    try { c?.conn?.destroy(); } catch {}
+    retire(c);
     if (was) this.emit('offline', why);
     this.#later();
   }
@@ -88,7 +97,7 @@ export class ConsoleLink extends EventEmitter {
   // Signal levels. Only with meters allowed. Own parser: the library's one can crash on an unexpected packet.
   async #readMeters(client) {
     const s = this.meterSocket = dgram.createSocket('udp4'); s.on('error', () => {});
-    s.on('message', (m, from) => { if (from.address !== this.host) return; const g = parseMeters(m); if (g) { this.levels = g; this.levelsAt = Date.now(); this.emit('levels', g); } });
+    s.on('message', (m, from) => { if (from.address !== this.at) return; const g = parseMeters(m); if (g) { this.levels = g; this.levelsAt = Date.now(); this.emit('levels', g); } });
     await new Promise((r) => s.bind(0, r)); const port = Buffer.alloc(2); port.writeUInt16LE(s.address().port); client._sendPacket('UM', port, 0);
   }
   async stop() { this.stopped = true; clearTimeout(this.timer); try { this.meterSocket?.close(); } catch {} const c = this.client; this.client = null; if (c && this.online) { await Promise.race([c.close().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); } try { c?.conn?.destroy(); } catch {} this.online = false; }
@@ -103,6 +112,9 @@ export function parseMeters(m) {
   return out;
 }
 
+// The library tries again by itself every 2 s until it connects. A client that we have given up must not come back.
+function retire(client) { try { if (client?.conn) { client.conn.connect = () => client.conn; client.conn.destroy(); } } catch {} }
+
 export function probe(host, port, ms = 2500) {
   return new Promise((resolve) => {
     const s = net.connect({ host, port });
@@ -112,10 +124,16 @@ export function probe(host, port, ms = 2500) {
 }
 
 // Consoles announce themselves by broadcast every ~3 s. We only listen, we send nothing.
-export function listenForConsoles(onSeen) {
-  const s = dgram.createSocket({ type: 'udp4', reuseAddr: true });
-  s.on('error', () => { try { s.close(); } catch {} });
-  s.on('message', (msg, from) => { const t = msg.toString('latin1'); if (/StudioLive/i.test(t)) onSeen({ address: from.address, is24R: /24R/i.test(t), is32: /StudioLive 32/i.test(t) }); });
-  s.bind(47809);
-  return () => { try { s.close(); } catch {} };
+// `ear` says since when we listen and when anything at all was heard: silence means that the network does not reach the program.
+export function listenForConsoles(onSeen, { port = 47809, again = 30000, own } = {}) {
+  const ear = { since: Date.now(), heard: 0, error: null }; let s = null, timer = null, closed = false;
+  const open = () => {
+    s = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+    s.on('error', (e) => { ear.error = e.code || String(e.message); try { s.close(); } catch {} if (!closed) timer = setTimeout(open, again); });
+    s.on('message', (msg, from) => { ear.heard = Date.now(); ear.error = null; const a = announced(msg); if (a && useful(from.address, own)) onSeen({ ...a, address: from.address }); });
+    s.bind(port);
+  }; open();
+  return Object.assign(() => { closed = true; clearTimeout(timer); try { s.close(); } catch {} }, { ear });
 }
+// With which consoles other programs on this Mac talk now. It asks macOS, not the network.
+export const neighbours = () => new Promise((ok) => execFile('/usr/sbin/taskpolicy', ['-b', '/usr/sbin/netstat', '-an', '-p', 'tcp'], { timeout: 5000, maxBuffer: 8e6 }, (e, out) => ok(talkedTo(out))));

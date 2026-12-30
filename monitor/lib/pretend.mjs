@@ -16,7 +16,7 @@ export class ConsoleLink extends EventEmitter {
   play() { let t = ''; try { t = fs.readFileSync(path.join(PLAY, `play-${this.id}.json`), 'utf8'); } catch {} if (!t || t === this.played) return; this.played = t; for (const [p, to] of Object.entries(JSON.parse(t))) { if (p === 'click') { this.bpm = to; continue; } const old = this.flat.get(p); if (!old) continue; this.flat.set(p, { ...old, value: to }); this.emit('change', { path: p, from: old.value, to }); } }
   async stop() { this.stopped = true; clearTimeout(this.timer); clearInterval(this.beat); this.online = false; }
 }
-export const listenForConsoles = () => () => {};
+export const listenForConsoles = () => () => {}, neighbours = async () => [];
 // Studio One played by a small file in the --data folder (daw.json); without the file nobody answers. The real one is never contacted.
 export class DawLink extends EventEmitter {
   constructor({ file } = {}) { super(); Object.assign(this, { file, online: false, was: '' }); }

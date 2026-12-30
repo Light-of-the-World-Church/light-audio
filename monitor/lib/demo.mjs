@@ -1,9 +1,9 @@
 // demo.mjs: an invented church for --demo: two consoles, a Mac, SuperRack and Studio One, so that anybody can look at the program without a single device.
 // Nothing here opens a connection or reads anything of the computer it runs on. All names are invented.
 import { EventEmitter } from 'node:events'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { ConsoleLink as Pretended, listenForConsoles, modelOf } from './pretend.mjs'; import { roomOf } from './daw.mjs';
+import { ConsoleLink as Pretended, listenForConsoles, neighbours, modelOf } from './pretend.mjs'; import { roomOf } from './daw.mjs';
 const CASE = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../replay/incident-2026-12-22.json'), 'utf8')), BPM = 72;
-export { listenForConsoles };
+export { listenForConsoles, neighbours };
 export class ConsoleLink extends Pretended { constructor(o) { super(o); this.bpm = BPM; } }
 export class MacWatch {
   constructor(onUpdate) { this.onUpdate = onUpdate; this.data = { ...CASE.frames.at(-1).mac, streams: [0, 1, 2].map((i) => ({ id: `demo-${i}`, streaming: true, from: 'r24', send: i + 1 })), delay: { fixed: 236, rate: 48000 }, writing: 24,

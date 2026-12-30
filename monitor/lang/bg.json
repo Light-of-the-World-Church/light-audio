@@ -230,7 +230,14 @@
   "“{0}” ({1})": "„{0}“ ({1})",
   "topology.json cannot be read: {0}": "topology.json не може да се прочете: {0}",
   "I do not see it": "Не го виждам",
-  "This building has a draft of its own.": "Тази сграда има своя чернова."
+  "This building has a draft of its own.": "Тази сграда има своя чернова.",
+  "{0}: found at a new address, {1} → {2}": "{0}: намерен на нов адрес, {1} → {2}",
+  "Gap": "Пропуск",
+  "I was not running from {0} to {1}, so I know nothing of that time.": "Не съм работила от {0} до {1} и не знам какво е станало тогава.",
+  "The Mac was switched off by force and started at {0}.": "Макът е изключен насила и е пуснат в {0}.",
+  "The Mac was started at {0}.": "Макът е пуснат в {0}.",
+  "Trouble": "Проблем",
+  "{0} to {1}: {2}. The whole story: incidents/{3}": "{0} до {1}: {2}. Всичко за случая: incidents/{3}"
  },
  "test.mjs": {
   "SL32": "32-ката",
@@ -1259,7 +1266,26 @@
   "{0} is missing": "{0} липсва",
   "I cannot read anything of this system yet": "Още не мога да чета нищо от тази система",
   "{0} attention": "{0} внимание",
-  "What I can read is fine": "Каквото мога да чета, е наред"
+  "What I can read is fine": "Каквото мога да чета, е наред",
+  "On the Mac: System Settings → Privacy & Security → Local Network. Turn “Light Audio” off and on again.": "На Мака: Системни настройки → Поверителност и сигурност → Локална мрежа. Изключи и пак включи „Светлина - Аудио“.",
+  "Here: Settings → “Stop watching”, then “Start watching”.": "Тук: Настройки → „Спри наблюдението“, после „Пусни наблюдението“.",
+  "The 24R is on, but I do not see it": "24R работи, но аз не го виждам",
+  "The SL32 is on, but I do not see it": "32-ката работи, но аз не я виждам",
+  "Another program on this Mac talks with it, but I cannot connect.": "Друга програма на този Мак говори с пулта, но аз не мога да се свържа.",
+  "Not one announcement has come from the network": "От мрежата не е дошло нито едно обявяване",
+  "The console does not answer me": "Пултът не отговаря на мен",
+  "The sound does not depend on this connection.": "Звукът не зависи от тази връзка.",
+  "Wait a minute, I am trying again.": "Изчакай минута, опитвам пак.",
+  "If it stays like this: Settings → “Stop watching”, then “Start watching”.": "Ако остане така: Настройки → „Спри наблюдението“, после „Пусни наблюдението“.",
+  "If it is on, nothing from the network reaches me:": "Ако е включен, до мен не стига нищо от мрежата:",
+  "The consoles are on, only I do not see them": "Пултовете работят, само аз не ги виждам",
+  "Another program on this Mac talks with it, but nothing from the network reaches me. Perhaps macOS does not let me in; that was seen after a restart of the Mac.": "Друга програма на този Мак говори с пулта, но до мен не стига нищо от мрежата. Може би macOS не ме пуска; това се е случвало след рестарт на Мака.",
+  "Nothing is heard in the hall: the group “{0}” is muted": "В залата не се чува: групата „{0}“ е на mute",
+  "The sound reaches the SL32 and stops at this group. The Mac, SuperRack and the network are not the reason.": "Звукът стига до 32-ката и спира при тази група. Причината не е в Мака, SuperRack или мрежата.",
+  "These channels are not heard.": "Тези канали не се чуват.",
+  "Tell the technician: a group on the SL32 is muted.": "Кажи на техника: група на 32-ката е на mute.",
+  "Unmute the group “{0}” on the SL32.": "Махни mute на групата „{0}“ на 32-ката.",
+  "There is no need to restart anything because of this.": "Заради това няма нужда да се рестартира нищо."
  },
  "lib/studio.mjs": {
   "not a .song": "не е .song",
@@ -1287,7 +1313,8 @@
  },
  "lib/ucnet.mjs": {
   "the connection broke": "връзката прекъсна",
-  "the console did not answer in time": "пултът не отговори навреме"
+  "the console did not answer in time": "пултът не отговори навреме",
+  "another console is at this address now": "на този адрес вече е друг пулт"
  },
  "lib/version.mjs": {
   "the pages are still being copied or are not complete": "страниците още се копират или са непълни",
@@ -3244,5 +3271,27 @@
   "{0} settings did not answer": "{0} настройки не отговориха",
   "It stopped answering": "Спря да отговаря",
   "Waiting for an answer": "Чакам отговор"
+ },
+ "lib/incident.mjs": {
+  "the sound reaches Main": "звукът стига до Main",
+  "nobody plays": "никой не свири",
+  "I see neither console": "не виждам нито един от пултовете",
+  "I do not see the 24R": "не виждам 24R",
+  "I do not see the SL32": "не виждам 32-ката",
+  "it plays on the 24R, but does not reach the SL32: it stops on the way through the Mac": "на 24R се свири, но звукът не стига до 32-ката: спира по пътя през Мака",
+  "it reaches the SL32, but not Main: a fader or a mute of a channel": "стига до 32-ката, но не и до Main: фейдър или mute на канал",
+  "Main of the SL32 plays, but the 24R does not let it out": "Main на 32-ката свири, но 24R не го пуска навън",
+  "it reaches the SL32 and stops at the group “{0}”, which is muted": "стига до 32-ката и спира при групата „{0}“, която е на mute",
+  "# Trouble, {0}, {1}–{2}": "# Проблем, {0}, {1}–{2}",
+  "Written by the program from the levels, the changes and the diary. What it says about the cause is only where the sound stopped, not who or what stopped it.": "Написано от програмата по нивата, промените и дневника. За причината казва само къде е спрял звукът, а не кой или какво го е спряло.",
+  "- nothing": "- нищо"
+ },
+ "lib/superrack.mjs": {
+  "{0} added": "{0} е добавен",
+  "{0} removed": "{0} е махнат",
+  "{0} switched on": "{0} е включен",
+  "{0} switched off": "{0} е изключен",
+  "{0} changed": "{0} е пипан",
+  "many plugins at once ({0} racks)": "много плъгини наведнъж ({0} рака)"
  }
 }

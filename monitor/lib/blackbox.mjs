@@ -14,6 +14,9 @@ export const unpack = (s, i) => { const q = s && s.length > 2 * i + 1 ? BACK[s[2
 const MAIN = 7 * 256 + 5, SETS = { r24: { a: 0 }, c32: { b: 0, c: 6 } }, MAINS = { r24: 'r', c32: 'm' };
 export const day = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
+// A day as it was written: the packed part, then what was written after the packing (the last second of a day is sometimes saved only at the next start).
+export function dayText(dir, name) { const p = path.join(dir, `${name}.jsonl`), get = (f) => { try { return f(); } catch { return ''; } }; return get(() => zlib.gunzipSync(fs.readFileSync(p + '.gz')).toString()) + get(() => fs.readFileSync(p, 'utf8')); }
+
 export class BlackBox {
   constructor(dir) { this.dir = dir; this.top = {}; this.sec = 0; this.lines = []; this.count = {}; this.names = ''; this.file = ''; this.since = null; this.quietAt = 0; this.bytes = 0; this.error = null; }
   add(id, g, t = Date.now()) { // about 20 frames a second from each console; only the loudest value of the second is kept
@@ -36,13 +39,13 @@ export class BlackBox {
   write() { if (!this.hold) return; fs.appendFileSync(this.file, this.hold); this.bytes += this.hold.length; this.hold = ''; }
   packOld(t = Date.now()) { // days before today: the packed file is read back and compared before the plain one goes
     let list = []; try { list = fs.readdirSync(this.dir).filter((f) => /^\d{4}-\d\d-\d\d\.jsonl$/.test(f) && f.slice(0, 10) < day(t)); } catch { return; }
-    for (const f of list) { const p = path.join(this.dir, f); try { if (fs.existsSync(p + '.gz')) continue; const raw = fs.readFileSync(p), tmp = p + '.new'; fs.writeFileSync(tmp, zlib.gzipSync(raw)); if (zlib.gunzipSync(fs.readFileSync(tmp)).equals(raw)) { fs.renameSync(tmp, p + '.gz'); fs.unlinkSync(p); } else fs.unlinkSync(tmp); } catch (e) { this.error = e.code || e.message; } }
+    for (const f of list) { const p = path.join(this.dir, f); try { const old = fs.existsSync(p + '.gz') ? zlib.gunzipSync(fs.readFileSync(p + '.gz')) : Buffer.alloc(0), raw = Buffer.concat([old, fs.readFileSync(p)]), tmp = p + '.new'; fs.writeFileSync(tmp, zlib.gzipSync(raw)); if (zlib.gunzipSync(fs.readFileSync(tmp)).equals(raw)) { fs.renameSync(tmp, p + '.gz'); fs.unlinkSync(p); } else fs.unlinkSync(tmp); } catch (e) { this.error = e.code || e.message; } }
   }
   // want: ['a23', 'b11', 'm1']. Returns at most `points` rows [t, level...]: the loudest of each step; null = no signal, and a time with no data has no row.
   read(from, to, want, points = 600) {
     this.flush(); const step = Math.max(1000, Math.ceil((to - from) / points / 1000) * 1000), rows = new Map(); let names = null;
     for (let d = new Date(from).setHours(12, 0, 0, 0); day(d) <= day(to); d += 864e5) {
-      const p = path.join(this.dir, `${day(d)}.jsonl`); let text = ''; try { text = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : zlib.gunzipSync(fs.readFileSync(p + '.gz')).toString(); } catch { continue; }
+      const p = path.join(this.dir, `${day(d)}.jsonl`); const text = dayText(this.dir, day(d)); if (!text) continue;
       for (const l of text.split('\n')) { const t = Number(l.slice(5, 18)); if (!t || t > to) continue; if (t < from && !l.includes('"names"')) continue; let o; try { o = JSON.parse(l); } catch { continue; } if (o.names) { names = o.names; continue; }
         const at = from + Math.floor((t - from) / step) * step, r = rows.get(at) || rows.set(at, [at, ...want.map(() => undefined)]).get(at); want.forEach((k, i) => { const s = o[k[0]]; if (s === undefined) return; const v = unpack(s, Number(k.slice(1)) - 1); if (r[i + 1] === undefined || (v !== null && !(r[i + 1] >= v))) r[i + 1] = v; }); }
     }
