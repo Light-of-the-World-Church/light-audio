@@ -52,8 +52,8 @@ export function plugChanges(was, is) {
     const list = o.v.length === p.v.length ? p.v.map((v, i) => [i, o.v[i], v]).filter(([, a, b]) => a !== b && set(a) && set(b)) : [[-1, `${o.v.length}`, `${p.v.length}`]]; if (list.length) out.push({ ...at, what: 'values', n: list.length, list }); }
   for (const [id, o] of was) if (!is.has(id)) out.push({ rack: o.rack, name: o.name, slot: o.slot, what: 'gone', n: 1, list: [] }); return out;
 }
-// One line for each rack.
-export function plugLines(list) {
-  const by = new Map(), say = { new: (c) => `${c.name} added`, gone: (c) => `${c.name} removed`, on: (c) => `${c.name} switched on`, off: (c) => `${c.name} switched off`, values: (c) => `${c.name} changed` };
+// One line for each rack. when(change) = the time in which that plugin was the open one, from the log of SuperRack (srlog.mjs), or nothing.
+export function plugLines(list, when = () => '') {
+  const by = new Map(), say = { new: (c) => `${c.name} added`, gone: (c) => `${c.name} removed`, on: (c) => `${c.name} switched on`, off: (c) => `${c.name} switched off`, values: (c) => { const t = when(c); return t ? `${c.name} changed (open ${t})` : `${c.name} changed`; } };
   for (const c of list) by.set(c.rack, [...(by.get(c.rack) || []), say[c.what](c)]); const all = [...by].map(([rack, L]) => `${rack}: ${[...new Set(L)].join(', ')}`); return all.length > 12 ? [`many plugins at once (${all.length} racks)`] : all;
 }

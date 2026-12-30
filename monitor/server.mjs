@@ -38,7 +38,7 @@ import { cardOf, withStops, brokenOf } from './lib/card.mjs';
 import { dayOf, days, linesOf } from './lib/day.mjs';
 import { loadSections, search } from './lib/search.mjs';
 import { Guide, helpFile, helpPage, HELP } from './lib/guide.mjs';
-import { Known } from './lib/known.mjs'; import { Addresses, silence } from './lib/find.mjs'; import { TroubleWatch, gather, page, short, bad } from './lib/incident.mjs'; import { plugChanges, plugLines } from './lib/superrack.mjs'; import { gapOf } from './lib/gap.mjs';
+import { Known } from './lib/known.mjs'; import { Addresses, silence } from './lib/find.mjs'; import { TroubleWatch, gather, page, short, bad } from './lib/incident.mjs'; import { plugChanges, plugLines } from './lib/superrack.mjs'; import { SuperRackLog } from './lib/srlog.mjs'; import { gapOf } from './lib/gap.mjs';
 import { Rest, long } from './lib/rest.mjs';
 import { RecordReminder, bandOf } from './lib/remind.mjs';
 import { Baselines, compare } from './lib/baseline.mjs';
@@ -167,7 +167,7 @@ async function startLive() {
   for (const id of ['r24', 'c32'].filter(inPlace)) if (known.seed(id, path.join(KB, 'snapshots'), wiring.items.at(-1))) memory.note('Connections', `${id === 'r24' ? '24R' : 'SL32'}: until I see it, I show the last saved snapshot.`);
   const keep = setInterval(() => { if (!rest.off) known.save(); }, 60000); stops.push(() => { clearInterval(keep); known.save(); }); const base = stops.length;
   memory.restore(); openAlerts = memory.openBefore(); carried = new Set(openAlerts.keys());
-  { const g = REAL && gapOf(memory.recent[0]?.t); if (g) { memory.note('Gap', `I was not running from ${clock2(g.from)} to ${clock2(g.to)}, so I know nothing of that time.`); if (g.mac) memory.note('Gap', g.forced ? `The Mac was switched off by force and started at ${clock2(g.mac)}.` : `The Mac was started at ${clock2(g.mac)}.`); } }
+  const hole = REAL ? gapOf(memory.recent[0]?.t) : null; { const g = hole; if (g) { memory.note('Gap', `I was not running from ${clock2(g.from)} to ${clock2(g.to)}, so I know nothing of that time.`); if (g.mac) memory.note('Gap', g.forced ? `The Mac was switched off by force and started at ${clock2(g.mac)}.` : `The Mac was started at ${clock2(g.mac)}.`); } }
   memory.note('Start', `The program has started. It only reads${METERS ? ', the signal levels too' : ''}.`);
   studio = new StudioWatch(songSeen, opt('recent')); // made here, so that a song can be chosen while the watching is stopped too
   const pause = (by) => { // the button: the links are closed, the program and the screen go on
@@ -200,9 +200,9 @@ async function startLive() {
   const link = daw = new DawLink({ file: path.join(DATA, 'daw.json') }); let key = ''; stops.push(() => link.stop());
   link.on('state', (s) => { const first = !now.daw, k = JSON.stringify({ ...s, room: null }); now.daw = s; recState.hear(s); if (k === key && !first) return; key = k; if (first) memory.note('Recording', `Studio One tells me what it is doing: “${s.song || 'no song is open'}”, ${s.recording ? 'recording' : 'not recording'}.`); recordingTurned(now.mac, first); thinkSoon(); });
   link.on('offline', () => { now.daw = null; recState.lose(); key = ''; recordingTurned(); thinkSoon(); }); link.on('blocked', (code) => memory.note('Guard', `Stopped an outgoing packet ${code} to Studio One`)); if (inPlace('song')) link.start();
-  let stamp = 0, plugs = null; const sr = () => { const s = sessionStamp(); if (s !== stamp) { stamp = s; const r = readSession(undefined, NAMES.parts); if (r && !r.error) { if (now.sr && now.sr.snapshot !== r.snapshot) memory.note('SuperRack', `snapshot “${now.sr.snapshot}” → “${r.snapshot}”`); else if (plugs) srChanged(plugChanges(plugs, r.values)); plugs = r.values || null; now.sr = r; thinkSoon(); } } };
-  if (inPlace('sr')) sr(); const a = setInterval(() => inPlace('sr') && sr(), 30000); const b = setInterval(() => { if (now.c32 && now.mac.procs?.superrack != null) memory.learn([...factsOf(now.c32, 'SL32'), ...factsOf(now.r24, '24R')]); }, 600000);
-  stops.push(() => { clearInterval(a); clearInterval(b); });
+  let stamp = 0, plugs = null; const sr = () => { const s = sessionStamp(); if (s !== stamp) { const from = stamp - 2000, to = s + 2000; stamp = s; const r = readSession(undefined, NAMES.parts); if (r && !r.error) { if (now.sr && now.sr.snapshot !== r.snapshot) { if (!srLog.told(['recall'], null, null, from, to)) memory.note('SuperRack', `snapshot “${now.sr.snapshot}” → “${r.snapshot}”`); } else if (plugs) srChanged(plugChanges(plugs, r.values), from, to); plugs = r.values || null; now.sr = r; thinkSoon(); } } };
+  if (inPlace('sr')) { sr(); srActs(hole?.from ?? null); } const a = setInterval(() => inPlace('sr') && sr(), 30000), c = setInterval(() => inPlace('sr') && srActs(), 3000); const b = setInterval(() => { if (now.c32 && now.mac.procs?.superrack != null) memory.learn([...factsOf(now.c32, 'SL32'), ...factsOf(now.r24, '24R')]); }, 600000);
+  stops.push(() => { clearInterval(a); clearInterval(b); clearInterval(c); });
   }
 }
 let watching = null, switching = false;
@@ -260,8 +260,13 @@ const RAW = REAL ? path.join(LOCAL, 'monitor-raw') : path.join(DATA, 'raw'); con
 function flushRaw() { if (!raw.length) return; const lines = raw.splice(0); if (!attempt('raw', () => { fs.mkdirSync(RAW, { recursive: true }); fs.appendFileSync(path.join(RAW, `${dayKey(new Date())}.jsonl`), lines.join('\n') + '\n'); })) raw.unshift(...lines.slice(-50000)); }
 setInterval(flushRaw, 10000).unref();
 const clock2 = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, '0'); return `${d.getDate()}.${p(d.getMonth() + 1)}. ${p(d.getHours())}:${p(d.getMinutes())}`; };
-// What was touched in SuperRack since its last saving: one line for a rack in the diary, every number in the local file.
-function srChanged(list) { const t = Date.now(); for (const l of plugLines(list)) memory.note('SuperRack', l); for (const c of list) for (const [i, from, to] of c.list) raw.push(JSON.stringify({ t, c: 'sr', p: `${c.rack}/${c.slot}/${c.name}/${i}`, from, to })); }
+// What was touched in SuperRack. Its own log tells most of it at once; the settings of the plugins are seen when it saves the session: one line for a rack in the diary, every number in the local file.
+const srLog = new SuperRackLog(undefined, () => { const L = []; for (const r of now.sr?.racks || []) L[r.rack - 1] = r.name; return L; });
+function srChanged(all, from, to) {
+  const t = Date.now(), list = all.filter((c) => c.what === 'values' || !srLog.told(c.what === 'on' || c.what === 'off' ? ['in'] : ['add', 'remove', 'move'], c.rack, c.name, from, to));
+  for (const l of plugLines(list, (c) => srLog.when(c.rack, c.name, from, to))) memory.note('SuperRack', l); for (const c of all) for (const [i, was, is] of c.list) raw.push(JSON.stringify({ t, c: 'sr', p: `${c.rack}/${c.slot}/${c.name}/${i}`, from: was, to: is }));
+}
+function srActs(since = null) { const r = srLog.poll(Date.now(), since); for (const a of r.acts) raw.push(JSON.stringify({ ...a, c: 'srlog' })); for (const [text, t] of r.lines) memory.note('SuperRack', text, new Date(t)); if (r.starts.length) memory.note('SuperRack', `started while I was not watching: ${r.starts.map((t) => new Date(t).toTimeString().slice(0, 5)).join(', ')}`); }
 // When a trouble is over, everything about it is put on one page, so that a person or Claude can look for the cause later.
 const trouble = new TroubleWatch(); setInterval(() => { if (result && !rest.off) watchTrouble(result.resting ? [] : result.alerts); }, 15000).unref();
 function watchTrouble(alerts, end = false) {

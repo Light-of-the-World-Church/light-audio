@@ -237,7 +237,8 @@
   "The Mac was switched off by force and started at {0}.": "Макът е изключен насила и е пуснат в {0}.",
   "The Mac was started at {0}.": "Макът е пуснат в {0}.",
   "Trouble": "Проблем",
-  "{0} to {1}: {2}. The whole story: incidents/{3}": "{0} до {1}: {2}. Всичко за случая: incidents/{3}"
+  "{0} to {1}: {2}. The whole story: incidents/{3}": "{0} до {1}: {2}. Всичко за случая: incidents/{3}",
+  "started while I was not watching: {0}": "пускан, докато не съм гледал: {0}"
  },
  "test.mjs": {
   "SL32": "32-ката",
@@ -592,7 +593,13 @@
   "/Nothing is heard in the hall": "/В залата не се чува",
   "/restart": "/рестартира",
   "Voice: Comp switched off, Comp changed": "Voice: Comp е изключен, Comp е пипан",
-  "Bass: Gate added, Amp removed": "Bass: Gate е добавен, Amp е махнат"
+  "Bass: Gate added, Amp removed": "Bass: Gate е добавен, Amp е махнат",
+  "Voice: EQ switched on and off 3 times, now it is off": "Voice: EQ е включван и изключван общо 3 пъти, сега е изключен",
+  "Voice: the output 0 → -2.5 dB": "Voice: изходът 0 → -2.5 dB",
+  "Bass: Gate added": "Bass: Gate е добавен",
+  "snapshot “Two” recalled": "извикана е снимка „Two“",
+  "Voice: muted in SuperRack": "Voice: на mute в SuperRack",
+  "Voice: EQ changed (open 18:01–18:03)": "Voice: EQ е пипан (отворен 18:01–18:03)"
  },
  "lib/access.mjs": {
   "volunteer": "доброволец",
@@ -3305,6 +3312,22 @@
   "{0} switched on": "{0} е включен",
   "{0} switched off": "{0} е изключен",
   "{0} changed": "{0} е пипан",
-  "many plugins at once ({0} racks)": "много плъгини наведнъж ({0} рака)"
+  "many plugins at once ({0} racks)": "много плъгини наведнъж ({0} рака)",
+  "{0} changed (open {1})": "{0} е пипан (отворен {1})"
+ },
+ "lib/srlog.mjs": {
+  "{0}: {1} switched on and off {2} times, now it is on": "{0}: {1} е включван и изключван общо {2} пъти, сега е включен",
+  "{0}: {1} switched on and off {2} times, now it is off": "{0}: {1} е включван и изключван общо {2} пъти, сега е изключен",
+  "{0}: {1} switched on": "{0}: {1} е включен",
+  "{0}: {1} switched off": "{0}: {1} е изключен",
+  "{0}: {1} added": "{0}: {1} е добавен",
+  "{0}: {1} removed": "{0}: {1} е махнат",
+  "{0}: {1} moved to place {2}": "{0}: {1} е преместен на място {2}",
+  "{0}: muted in SuperRack": "{0}: на mute в SuperRack",
+  "{0}: mute off in SuperRack": "{0}: mute в SuperRack е свален",
+  "{0}: the output is at {1} dB": "{0}: изходът е на {1} dB",
+  "{0}: the output {1} → {2} dB": "{0}: изходът {1} → {2} dB",
+  "snapshot “{0}” recalled": "извикана е снимка „{0}“",
+  "snapshot “{0}” stored": "записана е снимка „{0}“"
  }
 }
