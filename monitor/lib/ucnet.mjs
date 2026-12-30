@@ -48,7 +48,14 @@ export class ConsoleLink extends EventEmitter {
     if (!host || this.online) return; this.wrong.delete(host); const moved = host !== this.host; this.host = host;
     if (!this.busy && !this.stopped && (moved || (this.unreached && Date.now() - this.tried > 5000))) { clearTimeout(this.timer); this.#attempt(); } // it has just been switched on: no need to wait for the next turn
   }
-  async #where() { for (const h of new Set([this.host, this.given, ...(await this.more().catch(() => []))])) { if (this.stopped) return null; if (h && !(Date.now() - this.wrong.get(h) < 600000) && await this.reach(h, PORT)) return h; } return null; }
+  // An address that is announced while another one is being tried comes next. The other sources are asked only when the known addresses do not answer.
+  async #where() {
+    const tried = new Set(); let rest = null;
+    while (!this.stopped) {
+      const h = [this.host, this.given, ...(rest || [])].find((x) => x && !tried.has(x) && !(Date.now() - this.wrong.get(x) < 600000));
+      if (h) { tried.add(h); if (await this.reach(h, PORT)) return h; } else if (rest) return null; else rest = await this.more().catch(() => []);
+    } return null;
+  }
 
   async #attempt() {
     if (this.stopped || this.busy) return;
@@ -70,7 +77,7 @@ export class ConsoleLink extends EventEmitter {
       clearTimeout(slow);
       if (this.client !== client) return retire(client);
       const flat = dropPrivate(flatten(client.dumpState().internal)), who = answered(this.id, flat);
-      if (who !== this.id) { this.wrong.set(at, Date.now()); if (this.host === at) this.host = null; this.#down('another console is at this address now'); return void this.emit('other', { id: who, host: at }); }
+      if (who !== this.id) { this.wrong.set(at, Date.now()); if (this.host === at) this.host = null; this.#down('another console is at this address now'); clearTimeout(this.timer); this.timer = setTimeout(() => this.#attempt(), 200); return void this.emit('other', { id: who, host: at }); }
       this.flat = flat; this.host = at;
       this.online = true; this.busy = false; this.tries = 0; this.since = Date.now();
       this.emit('found', at); this.emit('online');
