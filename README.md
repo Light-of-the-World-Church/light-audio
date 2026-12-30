@@ -113,4 +113,4 @@ It stands on two libraries: [presonus-studiolive-api](https://github.com/feather
 
 **Would you like to take part?** Tell us about a problem or an idea in [Issues](https://github.com/Light-of-the-World-Church/light-audio/issues), or send a change as a pull request: [how that works](CONTRIBUTING.md#how-a-change-gets-in).
 
-Our other programs: [Stage Play Console](https://github.com/Light-of-the-World-Church/stage-play-console), one button for music, voices and pictures in a play.
+Our other programs: [Light Stage Play Console](https://github.com/Light-of-the-World-Church/light-stage-play-console), one button for music, voices and pictures in a play.
