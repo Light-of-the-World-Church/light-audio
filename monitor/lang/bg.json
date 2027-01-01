@@ -238,7 +238,8 @@
   "The Mac was started at {0}.": "Макът е пуснат в {0}.",
   "Trouble": "Проблем",
   "{0} to {1}: {2}. The whole story: incidents/{3}": "{0} до {1}: {2}. Всичко за случая: incidents/{3}",
-  "started while I was not watching: {0}": "пускан, докато не съм гледал: {0}"
+  "started while I was not watching: {0}": "пускан, докато не съм гледал: {0}",
+  "site.json, services: {0} cannot be understood": "site.json, services: {0} не се разбират"
  },
  "test.mjs": {
   "SL32": "32-ката",
@@ -599,7 +600,12 @@
   "Bass: Gate added": "Bass: Gate е добавен",
   "snapshot “Two” recalled": "извикана е снимка „Two“",
   "Voice: muted in SuperRack": "Voice: на mute в SuperRack",
-  "Voice: EQ changed (open 18:01–18:03)": "Voice: EQ е пипан (отворен 18:01–18:03)"
+  "Voice: EQ changed (open 18:01–18:03)": "Voice: EQ е пипан (отворен 18:01–18:03)",
+  "/is heard in the hall": "/се чува в залата",
+  "/for 3 s": "/за 3 сек",
+  "/2 times": "/2 пъти",
+  "Voice: the input gain is at 0.9 dB": "Voice: входният gain е на 0.9 dB",
+  "Voice: the input gain 0.9 → 3 dB": "Voice: входният gain 0.9 → 3 dB"
  },
  "lib/access.mjs": {
   "volunteer": "доброволец",
@@ -1305,7 +1311,21 @@
   "These channels are not heard.": "Тези канали не се чуват.",
   "Tell the technician: a group on the SL32 is muted.": "Кажи на техника: група на 32-ката е на mute.",
   "Unmute the group “{0}” on the SL32.": "Махни mute на групата „{0}“ на 32-ката.",
-  "There is no need to restart anything because of this.": "Заради това няма нужда да се рестартира нищо."
+  "There is no need to restart anything because of this.": "Заради това няма нужда да се рестартира нищо.",
+  " through {0}": " през {0}",
+  "The talkback is heard in the hall": "Talkback се чува в залата",
+  "The talkback was heard in the hall": "Talkback се чу в залата",
+  "SL32, Talk": "32-ката, бутон Talk",
+  "The Talk button is for the musicians, but the talkback is sent to Main too. At a rehearsal that is fine, now a service goes on.": "Бутонът Talk е за музикантите, но talkback е пуснат и към Main. На репетиция това е наред, сега има служба.",
+  "Talk is pressed since {0}, the talkback goes to Main{1}": "Talk е натиснат от {0}, talkback отива в Main{1}",
+  "Talk was pressed {0} times from {1} to {2}": "Talk е натискан {0} пъти от {1} до {2}",
+  "Talk was pressed at {0} for {1} s": "Talk беше натиснат в {0} за {1} сек",
+  "Whatever is said into the talkback microphone is heard in the speakers.": "Каквото се каже в микрофона за talkback, се чува в колоните.",
+  "It is over now.": "Вече свърши.",
+  "Let go of the Talk button on the SL32.": "Изключи бутона Talk на 32-ката.",
+  "Talk is already off. Nothing needs to be done.": "Talk вече е изключен. Нищо не трябва да се прави.",
+  "Talk is already off. Nothing needs to be done now.": "Talk вече е изключен. Сега нищо не трябва да се прави.",
+  "If it should never reach the hall, take the talkback out of Main after the service.": "Ако никога не трябва да стига до залата, след службата махни talkback от Main."
  },
  "lib/studio.mjs": {
   "not a .song": "не е .song",
@@ -1751,7 +1771,9 @@
   "Search for “{0}” in the parameters": "Търси „{0}“ в параметрите",
   "everything the console says": "всичко, което пултът казва",
   "I found nothing.": "Нищо не намерих.",
-  "Topology": "Топология"
+  "Topology": "Топология",
+  "Service hours: {0}. Only then I warn you if the talkback reaches the hall.": "Часове на службите: {0}. Само тогава предупреждавам, ако talkback влезе в залата.",
+  "I do not know when the services are, so I do not warn you if the talkback reaches the hall. The hours are written in site.json.": "Не знам кога са службите, затова не предупреждавам, ако talkback влезе в залата. Часовете се пишат в site.json."
  },
  "app/before.js": {
   "Not checked yet since this screen was opened. The check only reads and takes a moment.": "Още не е проверявано, откакто е отворен този екран. Проверката само чете и трае миг.",
@@ -3328,6 +3350,8 @@
   "{0}: the output is at {1} dB": "{0}: изходът е на {1} dB",
   "{0}: the output {1} → {2} dB": "{0}: изходът {1} → {2} dB",
   "snapshot “{0}” recalled": "извикана е снимка „{0}“",
-  "snapshot “{0}” stored": "записана е снимка „{0}“"
+  "snapshot “{0}” stored": "записана е снимка „{0}“",
+  "{0}: the input gain is at {1} dB": "{0}: входният gain е на {1} dB",
+  "{0}: the input gain {1} → {2} dB": "{0}: входният gain {1} → {2} dB"
  }
 }

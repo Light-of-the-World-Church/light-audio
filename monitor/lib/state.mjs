@@ -1,6 +1,6 @@
 // state.mjs: turn a console's raw parameter tree into a small readable model.
 // Works the same for a saved snapshot and for a live connection (both give a flat Map path -> value).
-import { whoIs } from './site.mjs';
+import { whoIs } from './site.mjs'; import { talkOf } from './talk.mjs';
 
 export function flatten(node, prefix = '', out = new Map()) {
   for (const [k, v] of Object.entries(node?.children || {})) {
@@ -67,7 +67,7 @@ export function consoleModel(flat, id) {
   const avbSend = {};
   for (let i = 1; i <= 64; i++) { const v = patch(flat, `outputpatchrouter/avb${i}_src`); if (v !== undefined) avbSend[i] = v; } // 1..32 channel, 0 none
   const usbSend = {}; for (let i = 1; i <= 64; i++) { const v = patch(flat, `outputpatchrouter/usb${i}_src`); if (v !== undefined) usbSend[i] = v; } // what the console sends into the Mac over USB
-  return {
+  const model = {
     id, model: text(raw(flat, 'global/mixer_name')), firmware: text(raw(flat, 'global/mixer_version')),
     project: text(raw(flat, 'presets/loaded_project_title')), scene: text(raw(flat, 'presets/loaded_scene_title')),
     clock: raw(flat, 'stageboxsetup/avb_clockstatus'), params: flat.size, sip: bool(raw(flat, 'mastersection/sipOn')),
@@ -75,6 +75,7 @@ export function consoleModel(flat, id) {
     aux: list('aux', 32).map((x) => ({ ...x, group: raw(flat, `${x.path}/busmode`) === 0.5, pair: bool(raw(flat, `${x.path}/link`)), toMain: bool(raw(flat, `${x.path}/lr_assign`)) })), sub: list('sub', 4).map((x) => ({ ...x, toMain: bool(raw(flat, `${x.path}/lr_assign`)) })), fxbus: list('fxbus', 8), fxreturn: list('fxreturn', 8), main: mainOf(),
     avbSend, usbSend, hears: Array.from({ length: 8 }, (_, i) => heardFrom(flat.get(`stageboxsetup/avb_src_${i * 8 + 1}_${i * 8 + 8}`))),
   };
+  return { ...model, talk: talkOf(flat, model) };
 }
 function round1(v) { return typeof v === 'number' ? Math.round(v * 10) / 10 : undefined; }
 

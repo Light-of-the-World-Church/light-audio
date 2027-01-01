@@ -84,6 +84,8 @@ It does not start by itself when the Mac is switched on.
 
 `site.json`, beside the folder `monitor`, holds what belongs to one building: the addresses of the consoles, the AVB numbers of the devices, the folder of the recordings. The form is in `site.example.json`. Without it the consoles are found by what they announce.
 
+`services` in the same file says when the services are: a day of the week or a date, from and to. Only in these hours the program warns that the talkback of the console reaches the hall, because at a rehearsal that is right. An end before the beginning is on the next day. Without the list nothing is said about the talkback.
+
 Beside `monitor` the program also looks for a small knowledge base, all of it optional:
 
 | | |

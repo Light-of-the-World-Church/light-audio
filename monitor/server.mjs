@@ -38,7 +38,7 @@ import { cardOf, withStops, brokenOf } from './lib/card.mjs';
 import { dayOf, days, linesOf } from './lib/day.mjs';
 import { loadSections, search } from './lib/search.mjs';
 import { Guide, helpFile, helpPage, HELP } from './lib/guide.mjs';
-import { Known } from './lib/known.mjs'; import { Addresses, silence } from './lib/find.mjs'; import { TroubleWatch, gather, page, short, bad } from './lib/incident.mjs'; import { plugChanges, plugLines } from './lib/superrack.mjs'; import { SuperRackLog } from './lib/srlog.mjs'; import { gapOf } from './lib/gap.mjs';
+import { Known } from './lib/known.mjs'; import { Addresses, silence } from './lib/find.mjs'; import { TroubleWatch, gather, page, short, bad } from './lib/incident.mjs'; import { plugChanges, plugLines } from './lib/superrack.mjs'; import { SuperRackLog } from './lib/srlog.mjs'; import { gapOf } from './lib/gap.mjs'; import { TalkWatch, servicesOf } from './lib/talk.mjs';
 import { Rest, long } from './lib/rest.mjs';
 import { RecordReminder, bandOf } from './lib/remind.mjs';
 import { Baselines, compare } from './lib/baseline.mjs';
@@ -71,6 +71,7 @@ const addresses = new Addresses(path.join(REAL ? LOCAL : DATA, 'addresses.json')
 const known = new Known(path.join(REAL ? LOCAL : DATA, 'last-seen.json'), DATA); // the last state is saved often, so on this Mac and not in Dropbox
 const rest = new Rest(path.join(REAL ? LOCAL : DATA, 'watch-off.json')); // stopped with the button: the last picture stays
 const reminder = new RecordReminder(path.join(REAL ? LOCAL : DATA, 'no-recording.json')); let unrecorded = null, macWatch = null; // plays, but is not recorded
+const SERVICES = servicesOf(site.services), talking = new TalkWatch(SERVICES.list); if (SERVICES.bad) console.error(`site.json, services: ${SERVICES.bad} cannot be understood`); // the hours in which the talkback must not reach the hall
 const now = { c32: null, r24: null, mac: {}, sr: null, song: null, daw: null }; // daw = what Studio One itself says (lib/daw.mjs)
 const STARTED = Date.now(); let since = STARTED; // since = when the watching last began
 const flats = { c32: null, r24: null }; // every parameter of each console, for deep reading
@@ -103,12 +104,12 @@ const netNow = () => silence({ ear, others: talked.filter((h) => !Object.values(
 function think() {
   const t = clock ? new Date(clock) : rest.off ? new Date(rest.off.at) : new Date(); if (rest.off) return thinkOff(t); lookAtChanges(t);
   const facts = [...factsOf(now.c32, 'SL32'), ...factsOf(now.r24, '24R')].filter((f) => !/:(ch\d+:(in|name)|avb\d+|project)$/.test(f.key)); // the connections are watched by lib/known.mjs, with a question
-  const s = assess({ ...now, unusual: memory.unusual(facts, dayKey(t)), expectConsoles: !rest.off && (MODE === 'replay' || Date.now() - since > 30000), flow, loops: loopsIn(now), rec: recNow(), dropped: recState.dropped, unrecorded, changes: known.waiting(), unwritten: diskBad(), present: PRESENT, names: NAMES, net: netNow() }); // the first 30 s are for connecting
+  const s = assess({ ...now, unusual: memory.unusual(facts, dayKey(t)), expectConsoles: !rest.off && (MODE === 'replay' || Date.now() - since > 30000), flow, loops: loopsIn(now), rec: recNow(), dropped: recState.dropped, unrecorded, changes: known.waiting(), unwritten: diskBad(), present: PRESENT, names: NAMES, net: netNow(), talk: talking.update(now.c32?.talk, +t) }); // the first 30 s are for connecting
   for (const a of s.alerts) { judged(a); if (acks.has(a.id)) a.seen = acks.get(a.id); if (a.ask) memory.ask(a.id, a.ask, { why: a.title }, t); }
   sayFirst(s, now); s.trace = withStops(s.trace, now, brokenOf(s.chain)); const active = new Map(s.alerts.filter((a) => a.verdict !== 'normal').map((a) => [a.id, a]));
   const { fresh, gone, open } = settle(active, openAlerts, carried, ['c32', 'r24', 'sr'].every((p) => !inPlace(p) || now[p]) && !!(now.mac.procs || !inPlace('mac')));
   for (const a of fresh) { memory.seen(a, t); if (!a.change) memory.note({ crit: 'Urgent', warn: 'Attention', info: 'Good to know' }[a.level], `${a.title}. ${a.evidence}`, t); }
-  for (const a of gone) { acks.delete(a.id); if (a.id.startsWith('change-')) continue; const blind = !a.id.startsWith('offline') && ['c32', 'r24'].some((p) => inPlace(p) && !now[p]); memory.note(blind ? 'Not visible' : 'Over', a.opened || a.title, t); } // no data is not the same as solved
+  for (const a of gone) { acks.delete(a.id); if (a.id.startsWith('change-')) continue; const blind = !a.id.startsWith('offline') && ['c32', 'r24'].some((p) => inPlace(p) && !now[p]); memory.note(blind ? 'Not visible' : 'Over', a.id === 'talkback-hall' ? `${a.title}. ${a.evidence}` : a.opened || a.title, t); } // no data is not the same as solved
   for (const [id, a] of open) a.opened = openAlerts.get(id)?.opened || a.title; openAlerts = open; if (MODE === 'live') memory.keepOpen(open); watchTrouble(s.resting ? [] : s.alerts);
   if (now.c32 && now.r24 && now.sr) { const saved = wiring.record(wiringOf(now), t, { settle: MODE === 'live' ? 15000 : 0, seen: { c32: now.c32, r24: now.r24, sr: now.sr, ...(now.song && !now.song.error && !studio?.want && { song: now.song }) } }); if (saved?.first) memory.note('Connections', 'wrote down the first arrangement', t); }
   redraw(s); result = s; push();
@@ -139,7 +140,7 @@ const brief = (p) => ({ mode: p.mode, places: p.places, watch: p.watch, people: 
 const micsNow = () => { const L = METERS && !rest.off ? levels.c32.read() : null; return now.c32.channels.filter((c) => /S\d|senn/i.test(c.name)).map(({ n, name, fader, mute }) => { const a = L?.ch[n - 1], x = result?.trace.find((t) => t.n === n)?.stops?.find((s) => !(s.link && a && !a.silent)); return { n, name, fader, mute, ...(x && { stop: x.short }) }; }); };
 function payload() {
   const brief = (m) => m && { model: m.model, firmware: m.firmware, project: m.project, scene: m.scene, params: m.params };
-  return { mode: MODE, meters: METERS, people: EYES, at: clock || rest.off?.at || Date.now(), watch: { off: rest.off }, places: PRESENT && [...PRESENT], ...(GEN && { general: GEN, wiresKey: wires.key, there: there() }), box: METERS ? { since: box.since, error: box.error } : null, systems: result ? [{ ...result, ...(shown && { trace: shown }), ...(GEN === 'only' && { chain: Object.entries(there()).map(([id, d]) => ({ id: `t-${id}`, title: id, level: d.level, detail: d.say || (d.level === 'unknown' ? 'I do not see it' : '') })) }) }] : [], changes: known.waiting(), consoles: { c32: brief(now.c32), r24: brief(now.r24) },
+  return { mode: MODE, meters: METERS, people: EYES, at: clock || rest.off?.at || Date.now(), watch: { off: rest.off }, services: SERVICES.list, places: PRESENT && [...PRESENT], ...(GEN && { general: GEN, wiresKey: wires.key, there: there() }), box: METERS ? { since: box.since, error: box.error } : null, systems: result ? [{ ...result, ...(shown && { trace: shown }), ...(GEN === 'only' && { chain: Object.entries(there()).map(([id, d]) => ({ id: `t-${id}`, title: id, level: d.level, detail: d.say || (d.level === 'unknown' ? 'I do not see it' : '') })) }) }] : [], changes: known.waiting(), consoles: { c32: brief(now.c32), r24: brief(now.r24) },
     rec: recNow(), daw: dawNow(), remind: { due: unrecorded && { since: unrecorded.since, studio: unrecorded.studio }, skip: reminder.skipped() }, ears: now.r24 ? now.r24.aux.filter((a) => a.name).map(({ n, name, fader, mute }) => ({ n, name, fader, mute })) : [],
     mics: now.c32 ? micsNow() : [],
     patchKey: patch.key, guideKey: guide.key, diary: memory.recent.slice(0, 200), questions: memory.questions, issues: Object.values(memory.issues), learning: memory.progress(), wiring: wiring.list(), good: baselines.list(), replay: replay && { at: replay.i, frames: replay.frames.map((f) => ({ label: f.label, note: f.note })) } };
@@ -171,7 +172,7 @@ async function startLive() {
   memory.note('Start', `The program has started. It only reads${METERS ? ', the signal levels too' : ''}.`);
   studio = new StudioWatch(songSeen, opt('recent')); // made here, so that a song can be chosen while the watching is stopped too
   const pause = (by) => { // the button: the links are closed, the program and the screen go on
-    if (rest.off || switching) return false; switching = true; lastSeen = { now: { ...now }, flats: { ...flats }, flow, levels: METERS ? levelsNow() : null }; rec = null; now.daw = null; daw = null; recState.clear(); recorder.clear(); reminder.clear(); unrecorded = null;
+    if (rest.off || switching) return false; switching = true; lastSeen = { now: { ...now }, flats: { ...flats }, flow, levels: METERS ? levelsNow() : null }; rec = null; now.daw = null; daw = null; recState.clear(); recorder.clear(); reminder.clear(); talking.clear(); unrecorded = null;
     for (const s of stops.splice(base)) try { s(); } catch {} for (const l of Object.values(links)) l.removeAllListeners(); clearTimeout(thinking); thinking = null; flushRaw();
     now.c32 = lastSeen.now.c32; now.r24 = lastSeen.now.r24; Object.assign(flats, lastSeen.flats); known.save(); rest.stop(by, now, flats, lastSeen.levels); lastSeen.flow = flow = null; memory.note('Watching', `Stopped (${by}). While it is stopped, the diary and the levels are not written.`);
     Promise.all(Object.values(links).map((l) => l.stop())).catch(() => {}).then(() => { for (const k of Object.keys(links)) delete links[k]; switching = false; push(); }); think(); return true;
@@ -270,7 +271,7 @@ function srActs(since = null) { const r = srLog.poll(Date.now(), since); for (co
 // When a trouble is over, everything about it is put on one page, so that a person or Claude can look for the cause later.
 const trouble = new TroubleWatch(); setInterval(() => { if (result && !rest.off) watchTrouble(result.resting ? [] : result.alerts); }, 15000).unref();
 function watchTrouble(alerts, end = false) {
-  if (MODE !== 'live') return; const on = !end && alerts.some((a) => a.verdict !== 'normal' && (a.level === 'crit' || a.stops || /^offline-/.test(a.id))), t = Date.now(), x = end ? trouble.finish(t) : trouble.update(on, t); if (!x) return;
+  if (MODE !== 'live') return; const on = !end && alerts.some((a) => a.verdict !== 'normal' && a.id !== 'talkback-hall' && (a.level === 'crit' || a.stops || /^offline-/.test(a.id))), t = Date.now(), x = end ? trouble.finish(t) : trouble.update(on, t); if (!x) return;
   try {
     memory.flush(); box.flush(); flushRaw(); const all = known.all(now), sees = all.c32 && all.r24, g = gather({ dirs: { levels: box.dir, raw: RAW, diary: path.join(DATA, 'diary') }, day: dayKey(new Date(x.to)), ...x, trace: sees ? traceChannels(all.c32, all.r24, all.sr) : null, c32: sees ? all.c32 : null });
     const say = short(g), worst = g.phases.filter((p) => bad(p.k)).reduce((s, p) => s + p.to - p.from, 0); if (worst < 15000) return; const d = new Date(x.from), p = (n) => String(n).padStart(2, '0'), name = `${dayKey(d)}_${p(d.getHours())}-${p(d.getMinutes())}.md`;
@@ -283,6 +284,7 @@ function watchChanges(link, id, label, model) {
   const waiting = new Map(), riding = new Map(); let timer = null, rest = null, since = 0;
   link.on('change', ({ path: p, from, to }) => {
     raw.push(JSON.stringify({ t: Date.now(), c: id, p, from, to }));
+    if (/^talkback\/ch1\/(mute|lr)$/.test(p)) model(); // told at once, not after the hands rest
     const kind = kindOf(p); if (!kind) return;
     const strip = p.split('/').slice(0, 2).join('/'); const key = kind === 'tone' ? `${strip}/tone` : p;
     const box = kind === 'fader' ? riding : waiting, w = box.get(key); box.set(key, { kind, strip, path: p, from: w ? w.from : from, to });

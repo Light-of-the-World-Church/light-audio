@@ -3,6 +3,7 @@
   "consoles": { "c32": "192.0.2.52", "r24": null },
   "devices": { "desk": { "host": "192.0.2.10" } },
   "avb": { "000A92FFFE000024": "r24", "000A92FFFE000032": "c32", "AAAAAAAAAAAA0000": "mac" },
+  "services": [{ "day": "sunday", "from": "10:00", "to": "12:00" }, { "date": "2027-12-31", "from": "22:30", "to": "06:30" }],
   "recordings": "/Users/Shared/Recordings",
   "disk": "/"
 }
