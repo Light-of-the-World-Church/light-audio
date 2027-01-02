@@ -30,7 +30,7 @@ export function storyOf(lines, end = lines.at(-1)?.t || 0, left = null) {
     if (STARTED(l)) { for (const s of held) if (later(s.key, i)) start(s.key, { ...s, from: t, to: null, flicks: undefined }, true); held = []; }
     if (x) { if (!x[0]) { shut(x[1], t, x[1] === 'rec' || x[1] === 'sermon'); if (x[1] === 'rec' && kind !== 'Recording') marks.push({ t, kind: 'warn', text }); } else if (!(x[1] === 'rec' && open.has('rec'))) start(x[1], { key: x[1], kind: x[3], ...(x[4] && { level: x[4] }), from: t, to: null, title: x[2] }, spans.some((s) => s.key === x[1] && t - s.to < 2 * MIN && lines.some((q) => STARTED(q) && q.t >= s.to && q.t <= t))); return; }
     if (kind === 'Change' && /was loaded|many changes/.test(text)) marks.push({ t, kind: 'scene', text }); else if (kind === 'SuperRack') marks.push({ t, kind: 'scene', text: `SuperRack: ${text}` });
-    else if (kind === 'Remembered') marks.push({ t, kind: 'good', text }); else if (kind === 'Comment') marks.push({ t, kind: 'note', text }); else if (['Start', 'End', 'New version', 'Watching'].includes(kind)) marks.push({ t, kind: 'self', text });
+    else if (kind === 'Remembered') marks.push({ t, kind: 'good', text }); else if (kind === 'Comment') marks.push({ t, kind: 'note', text }); else if (['Start', 'End', 'New version', 'Watching', 'Switching on'].includes(kind)) marks.push({ t, kind: 'self', text });
   });
   const rest = { open: [...open].map(([key, o]) => ({ ...o.s, key })), held }; for (const s of spans) { s.to ??= end; if (!s.flicks) delete s.flicks; delete s.key; } return { spans, marks, left: rest };
 }

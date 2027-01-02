@@ -8,7 +8,9 @@ export class ConsoleLink extends Pretended { constructor(o) { super(o); this.bpm
 export class MacWatch {
   constructor(onUpdate) { this.onUpdate = onUpdate; this.data = { ...CASE.frames.at(-1).mac, streams: [0, 1, 2].map((i) => ({ id: `demo-${i}`, streaming: true, from: 'r24', send: i + 1 })), delay: { fixed: 236, rate: 48000 }, writing: 24,
     aggs: [{ name: 'SR3', clock: 'AVB', parts: [{ name: 'Audio iMac:Ethernet', uid: 'AAA:demo', in: 24, out: 24, drift: false }, { name: 'StudioLive 32', uid: 'AppleUSBAudioEngine:PreSonus:StudioLive 32:demo:1,2', in: 64, out: 64, drift: true }] }] }; }
-  start() { const go = () => { this.data.at = Date.now(); this.onUpdate(this.data); }; setTimeout(go, 100); this.timer = setInterval(go, 5000); return this; }
+  // play-mac.json in the --data folder: { "superrack": false, "usb": false, "streams": 0 } = not running, no cable, nothing from the 24R
+  play() { const d = process.argv.includes('--data') && process.argv[process.argv.indexOf('--data') + 1]; let p; try { p = JSON.parse(fs.readFileSync(path.join(d, 'play-mac.json'), 'utf8')); } catch { return this.data; } const D = this.data; return { ...D, ...(p.superrack === false && { procs: { ...D.procs, superrack: null } }), ...(p.usb === false && { devices: D.devices.filter((x) => x.name !== 'StudioLive 32') }), ...(p.streams !== undefined && { streams: D.streams.slice(0, p.streams) }) }; }
+  start() { const go = () => { this.data.at = Date.now(); this.onUpdate(this.play()); }; setTimeout(go, 100); this.timer = setInterval(go, 2000); return this; }
   stop() { clearInterval(this.timer); }
 }
 export const readSession = () => ({ snapshot: 'Service', buffer: 128, ...CASE.superrack }), sessionStamp = () => 1;

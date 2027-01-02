@@ -73,3 +73,6 @@ li.whole { display:block !important; } #dayline .tick { stroke:var(--muted); str
  #lvnow { display:flex; flex-direction:column; } #lvrows { display:contents; } .lvr { order:3; } .lvr.warn { order:0; } #lvgroups { order:1; margin:6px 0 10px; padding:10px 0; border-bottom:1px solid var(--line); } }
 @media (pointer:coarse) { #side .link,.check .link,.steps3 .link,#card .link { min-height:44px; } }
 @media (min-width:761px) { #pear { width:7.4em; } }
+/* the system is being switched on */
+.boot { margin:0 0 16px; padding:12px 20px 14px; border-radius:12px; background:var(--panel); } .boot h2 { display:flex; align-items:center; gap:8px; margin:0; font-size:1.05rem; } .boot h2 small { margin-left:auto; font-weight:400; text-align:right; }
+.boot ul { list-style:none; margin:12px 0 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px 16px; } .boot li { display:flex; gap:8px; align-items:flex-start; } .boot li small { display:block; } .boot li:not(.on):not(.late) > span { opacity:.75; } @media (max-width:760px) { .boot h2 { flex-wrap:wrap; } .boot h2 small { flex-basis:100%; margin:0; text-align:left; } .boot ul { grid-template-columns:1fr 1fr; } }

@@ -70,7 +70,7 @@ export function consoleModel(flat, id) {
   const model = {
     id, model: text(raw(flat, 'global/mixer_name')), firmware: text(raw(flat, 'global/mixer_version')),
     project: text(raw(flat, 'presets/loaded_project_title')), scene: text(raw(flat, 'presets/loaded_scene_title')),
-    clock: raw(flat, 'stageboxsetup/avb_clockstatus'), params: flat.size, sip: bool(raw(flat, 'mastersection/sipOn')),
+    clock: raw(flat, 'stageboxsetup/avb_clockstatus'), clockOwn: raw(flat, 'stageboxsetup/avb_clocksrc') === 0, params: flat.size, sip: bool(raw(flat, 'mastersection/sipOn')),
     channels, returns: list('return', 3).map((r) => ({ ...r, src: SOURCES[Math.round((raw(flat, `${r.path}/inputsrc`) ?? 0) * 3)], usb: patch(flat, `${r.path}/usb_src`), usb2: patch(flat, `${r.path}/usb_src2`), avb: patch(flat, `${r.path}/avb_src`), toMain: bool(raw(flat, `${r.path}/lr`)) })), // stereo inputs: Aux In 1, Aux In 2, Tape In
     aux: list('aux', 32).map((x) => ({ ...x, group: raw(flat, `${x.path}/busmode`) === 0.5, pair: bool(raw(flat, `${x.path}/link`)), toMain: bool(raw(flat, `${x.path}/lr_assign`)) })), sub: list('sub', 4).map((x) => ({ ...x, toMain: bool(raw(flat, `${x.path}/lr_assign`)) })), fxbus: list('fxbus', 8), fxreturn: list('fxreturn', 8), main: mainOf(),
     avbSend, usbSend, hears: Array.from({ length: 8 }, (_, i) => heardFrom(flat.get(`stageboxsetup/avb_src_${i * 8 + 1}_${i * 8 + 8}`))),

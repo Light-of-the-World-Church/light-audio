@@ -84,7 +84,9 @@ It does not start by itself when the Mac is switched on.
 
 `site.json`, beside the folder `monitor`, holds what belongs to one building: the addresses of the consoles, the AVB numbers of the devices, the folder of the recordings. The form is in `site.example.json`. Without it the consoles are found by what they announce.
 
-`services` in the same file says when the services are: a day of the week or a date, from and to. Only in these hours the program warns that the talkback of the console reaches the hall, because at a rehearsal that is right. An end before the beginning is on the next day. Without the list nothing is said about the talkback.
+`services` in the same file says when the services are: a day of the week or a date, from and to. Only in these hours the program warns that the talkback of the console reaches the hall, because at a rehearsal that is right. An end before the beginning is on the next day.
+
+The same hours tell the program when to expect that the system is switched on (`lib/startup.mjs`). While it is being switched on, what is not on yet is a step that is awaited and not a trouble: the page “Live” shows what has come and at what time, and what comes by itself. Ten minutes before the service everything must be on, and twenty minutes before it at least something; otherwise the program warns. Outside the hours, when nobody plays, a device that is off is only mentioned. Each switching on is kept in `monitor-data/startups.json`, so that the program learns how long the steps usually take. Without `services`, or without the levels, the quiet part does not work and everything is said at once, as before. Without the list nothing is said about the talkback.
 
 Beside `monitor` the program also looks for a small knowledge base, all of it optional:
 

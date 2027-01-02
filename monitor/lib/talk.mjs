@@ -16,6 +16,13 @@ export function serviceAt(list, t) {
   return list.find((s) => (s.to > s.from ? on(s, d) && now >= s.from && now < s.to : (on(s, d) && now >= s.from) || (on(s, before) && now < s.to))) || null;
 }
 
+// The service that goes on now or comes next, with its beginning and end as moments. Looks a week ahead. null = nobody wrote the hours.
+export function nextService(list, t) {
+  const d = new Date(t), at = (x, min) => +new Date(x.getFullYear(), x.getMonth(), x.getDate(), 0, min); let best = null;
+  for (let i = -1; i <= 7; i++) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i); for (const s of list) { if (s.date ? s.date !== dateOf(x) : s.day !== x.getDay()) continue; const start = at(x, s.from), end = at(x, s.to > s.from ? s.to : s.to + 1440); if (end > t && (!best || start < best.start)) best = { start, end }; } }
+  return best;
+}
+
 // What the talkback of a console does now: open, and by which roads it goes to the Main. null = the console does not tell.
 // It can go there straight or through a group; a group that is muted, or a send that is closed, lets nothing through.
 export function talkOf(flat, { aux = [], sub = [], main = null }) {

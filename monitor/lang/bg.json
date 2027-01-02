@@ -239,7 +239,11 @@
   "Trouble": "Проблем",
   "{0} to {1}: {2}. The whole story: incidents/{3}": "{0} до {1}: {2}. Всичко за случая: incidents/{3}",
   "started while I was not watching: {0}": "пускан, докато не съм гледал: {0}",
-  "site.json, services: {0} cannot be understood": "site.json, services: {0} не се разбират"
+  "site.json, services: {0} cannot be understood": "site.json, services: {0} не се разбират",
+  "Switching on": "Включване",
+  "{0} sets itself: {1}. Every one is in the raw log.": "{0} се нарежда сама: {1}. Всяка е в суровия запис.",
+  "one setting": "една настройка",
+  "{0} settings": "{0} настройки"
  },
  "test.mjs": {
   "SL32": "32-ката",
@@ -605,7 +609,14 @@
   "/for 3 s": "/за 3 сек",
   "/2 times": "/2 пъти",
   "Voice: the input gain is at 0.9 dB": "Voice: входният gain е на 0.9 dB",
-  "Voice: the input gain 0.9 → 3 dB": "Voice: входният gain 0.9 → 3 dB"
+  "Voice: the input gain 0.9 → 3 dB": "Voice: входният gain 0.9 → 3 dB",
+  "/off.*10:00": "/изключена.*10:00",
+  "/Switching on.*24R.*SuperRack": "/Включва се.*24R.*SuperRack",
+  "/began with SL32\\. The service is at 10:00\\.\\nEverything is on after 15 min: SL32 09:33, 24R 09:48": "/Започна с 32-ката\\. Службата е в 10:00\\.\\nВсичко е включено за 15 мин: 32-ката 09:33, 24R 09:48",
+  "/first sound": "/Първият звук",
+  "/Only a part is on\\. Not on: SuperRack": "/Включена е само част\\. Липсва: SuperRack",
+  "/Not on: SuperRack": "/Не е пуснато: SuperRack",
+  "/off since 20:44": "/изключено от 20:44"
  },
  "lib/access.mjs": {
   "volunteer": "доброволец",
@@ -750,7 +761,8 @@
   "“”": "„“",
   "/“[^”]*”": "/„[^“]*“",
   "“": "„",
-  "”": "“"
+  "”": "“",
+  "Switching on": "Включване"
  },
  "lib/diary.mjs": {
   "fader#word": "фейдър",
@@ -1595,7 +1607,6 @@
   "Everything": "Всичко",
   "/Urgent|Attention|Over|Not visible|Problem": "/Спешно|Внимание|Отмина|Не се вижда|Проблем",
   "Changes": "Промени",
-  "/Change|Connections|SuperRack": "/Промяна|Връзки|SuperRack",
   "Recording": "Запис",
   "/Recording|Tempo": "/Запис|Темпо",
   "People": "Хора",
@@ -1611,9 +1622,7 @@
   ", on and off ({0} short breaks)": ", на пресекулки ({0} кратки прекъсвания)",
   " to {0}": " до {0}",
   " and more": " и още",
-  "Over, with comments": "Отминали, с коментари",
   "solved": "решен",
-  "last {0}": "последно {0}",
   "I cannot read the folders now.": "Не мога да прочета папките сега.",
   "Reading the folders…": "Чета папките…",
   "I only look at the folders and touch nothing. {0} GB are free.": "Само гледам папките, нищо не пипам. Свободни са {0} GB.",
@@ -1651,7 +1660,12 @@
   "recordings": "записа",
   "Nothing, as far as I can read.": "Нищо, доколкото мога да чета.",
   "none#word": "няма",
-  "Nothing. The path is checked.": "Нищо. Пътят е проверен."
+  "Nothing. The path is checked.": "Нищо. Пътят е проверен.",
+  "/Change|Connections|SuperRack|Switching on": "/Промяна|Връзки|SuperRack|Включване",
+  "over, last {0}": "отмина, последно {0}",
+  "Over in the last week, with comments": "Отминали през последната седмица, с коментари",
+  "older problem that is over": "по-стар проблем, който е отминал",
+  "older problems that are over": "по-стари проблема, които са отминали"
  },
  "app/app.js": {
   "en-GB": "bg-BG",
@@ -1772,8 +1786,8 @@
   "everything the console says": "всичко, което пултът казва",
   "I found nothing.": "Нищо не намерих.",
   "Topology": "Топология",
-  "Service hours: {0}. Only then I warn you if the talkback reaches the hall.": "Часове на службите: {0}. Само тогава предупреждавам, ако talkback влезе в залата.",
-  "I do not know when the services are, so I do not warn you if the talkback reaches the hall. The hours are written in site.json.": "Не знам кога са службите, затова не предупреждавам, ако talkback влезе в залата. Часовете се пишат в site.json."
+  "Service hours: {0}. Before them I wait for the system to be switched on. Only in them I warn you if the talkback reaches the hall.": "Часове на службите: {0}. Преди тях чакам да се включи системата. Само в тях предупреждавам, ако talkback влезе в залата.",
+  "I do not know when the services are, so I do not wait for the switching on and do not warn you if the talkback reaches the hall. The hours are written in site.json.": "Не знам кога са службите, затова не чакам включването и не предупреждавам, ако talkback влезе в залата. Часовете се пишат в site.json."
  },
  "app/before.js": {
   "Not checked yet since this screen was opened. The check only reads and takes a moment.": "Още не е проверявано, откакто е отворен този екран. Проверката само чете и трае миг.",
@@ -2402,7 +2416,25 @@
   "Still empty.": "Още е празен.",
   "not arriving": "не стига дотук",
   "good to know": "нещо за знание",
-  "good to know#many": "неща за знание"
+  "good to know#many": "неща за знание",
+  "The service began at {0}": "Службата започна в {0}",
+  "The service is at {0}, {1}": "Службата е в {0}, {1}",
+  "in {0} hours": "след {0} часа",
+  "in {0} min": "след {0} мин",
+  "Waiting for the system to be switched on": "Чакам включването на системата",
+  "Everything is on since {0}": "Всичко е включено от {0}",
+  "Only a part is on": "Включена е само част",
+  "Switching on": "Включва се",
+  ", {0} after {1}": ", {0} след {1}",
+  "{0} s": "{0} с",
+  "{0} min": "{0} мин",
+  "on#word": "включено",
+  "still not here": "още го няма",
+  "comes by itself": "идва само",
+  "waiting#word": "чака се",
+  "Sound to the hall": "Звук към залата",
+  "with the first music": "с първата музика",
+  "after {0}": "след {0}"
  },
  "app/pair.html": {
   "en": "bg",
@@ -3353,5 +3385,35 @@
   "snapshot “{0}” stored": "записана е снимка „{0}“",
   "{0}: the input gain is at {1} dB": "{0}: входният gain е на {1} dB",
   "{0}: the input gain {1} → {2} dB": "{0}: входният gain {1} → {2} dB"
+ },
+ "lib/pretend.mjs": {
+  "the connection was lost": "връзката прекъсна"
+ },
+ "lib/startup.mjs": {
+  "SL32": "32-ката",
+  "Clock of the 24R": "Часовникът на 24R",
+  "AVB to the Mac": "AVB към Мака",
+  "USB to the SL32": "USB към 32-ката",
+  "It began with {0}.{1}": "Започна с {0}.{1}",
+  " The service is at {0}.": " Службата е в {0}.",
+  "Everything is off since {0}.": "Всичко е изключено от {0}.",
+  "Everything is on{0}: {1}.": "Всичко е включено{0}: {1}.",
+  " after {0} min": " за {0} мин",
+  "Only a part is on. Not on: {0}.": "Включена е само част. Липсва: {0}.",
+  "The first sound went out through the Main of the 24R.": "Първият звук излезе през Main на 24R.",
+  "Nobody plays now and there is no service.": "Сега никой не свири и няма служба.",
+  "The service is at {0}, and the system is off": "Службата е в {0}, а системата е изключена",
+  "The whole system": "Цялата система",
+  "I do not see a console, and SuperRack is not running.": "Не виждам пулт, а SuperRack не е пуснат.",
+  "Service on {0} at {1}": "Служба на {0} в {1}",
+  "Switch on the consoles and SuperRack. The amplifiers go on last.": "Включи пултовете и SuperRack. Усилвателите са последни.",
+  "If there is no service today, press “It is normal”.": "Ако днес няма служба, натисни „Нормално е“.",
+  "Tell the technician that the system is not on yet.": "Кажи на техника, че системата още не е включена.",
+  "not ready yet": "още не е готово",
+  "off#word": "изключено",
+  "The system is off. The service is at {0}": "Системата е изключена. Службата е в {0}",
+  "Switching on. Waiting for: {0}": "Включва се. Чакам: {0}",
+  "Not on: {0}. Nobody plays now": "Не е пуснато: {0}. Сега никой не свири",
+  "en-GB": "bg"
  }
 }

@@ -2,7 +2,7 @@
 // Pure functions: no network, no files, no writes. Other systems (video, lights) can be added as sibling modules
 // that return the same shape: { id, title, level, headline, chain, alerts }.
 
-const AVB_STREAMS_EXPECTED = 3; // three 8-channel streams from the 24R to the Mac
+export const AVB_STREAMS_EXPECTED = 3; // three 8-channel streams from the 24R to the Mac
 const LEVEL = { crit: 3, warn: 2, info: 1 };
 const NAME = { analog: /*=word*/'analog', avb: 'AVB', usb: 'USB', sd: 'SD card' };
 
@@ -86,7 +86,7 @@ export function assess({ c32, r24, mac = {}, sr, unusual = [], expectConsoles = 
   // --- Consoles
   if (expectConsoles && !resting) for (const [m, id, name] of [[c32, 'c32', 'SL32'], [r24, 'r24', '24R']]) if (!m && net?.on.includes(id)) add({ id: `offline-${id}`, on: true, level: 'warn', title: id === 'r24' ? 'The 24R is on, but I do not see it' : 'The SL32 is on, but I do not see it', where: 'The control network', why: net.deaf ? 'Another program on this Mac talks with it, but nothing from the network reaches me. Perhaps macOS does not let me in; that was seen after a restart of the Mac.' : 'Another program on this Mac talks with it, but I cannot connect.', evidence: net.deaf ? 'Not one announcement has come from the network' : 'The console does not answer me', sure: net.deaf ? 'likely' : 'certain', hall: 'The sound does not depend on this connection.', steps: net.deaf ? LET_IN : ['Wait a minute, I am trying again.', 'If it stays like this: Settings → “Stop watching”, then “Start watching”.'], kb: 'system/devices.md' });
     else if (!m) add({ id: `offline-${id}`, level: 'warn', title: `No connection to ${name}`, where: 'The control network', why: id === 'r24' ? 'The sound comes in through the 24R and goes out through it to the speakers. If it is off, there is no sound. If only the network does not see it, the sound may work.' : 'I cannot read the settings. The sound may be all right, the connection is only for watching.', evidence: 'The console does not answer', sure: 'certain', steps: ['If the console is off, this is normal.', ...(net?.deaf ? ['If it is on, nothing from the network reaches me:', ...LET_IN] : [])], kb: 'system/devices.md' });
-  for (const [m, name] of [[c32, 'SL32'], [r24, '24R']]) if (m && m.clock !== undefined && m.clock !== 1) add({ id: `clock-${m.id}`, level: 'warn', title: `${name} has no stable AVB clock`, where: `${name}, AVB clock`, why: 'Without a common clock the AVB sound crackles or stops. For about a minute after a restart this is normal.', evidence: `State ${m.clock} instead of 1`, sure: 'likely', steps: ['Wait a minute. If it stays like this, look who is “Internal” in Network Clock. Only look.'], kb: 'knowledge/presonus-series3-avb.md' });
+  for (const [m, name] of [[c32, 'SL32'], [r24, '24R']]) if (m && m.clock !== undefined && !clockFine(m)) add({ id: `clock-${m.id}`, level: 'warn', title: `${name} has no stable AVB clock`, where: `${name}, AVB clock`, why: 'Without a common clock the AVB sound crackles or stops. For about a minute after a restart this is normal.', evidence: `State ${m.clock} instead of 1`, sure: 'likely', steps: ['Wait a minute. If it stays like this, look who is “Internal” in Network Clock. Only look.'], kb: 'knowledge/presonus-series3-avb.md' });
   if (c32?.sip) add({ id: 'sip', level: 'crit', title: 'Solo in Place is on', where: 'SL32, Solo', why: 'In this mode a pressed Solo stops all other channels in the speakers too, not only in the headphones.', evidence: 'Solo in Place = on', steps: ['Do not press Solo on any channel.', 'Switch “Solo in Place” off on the Monitor screen of the SL32.'] });
   if (c32?.main?.mute) add({ id: 'main-mute', level: 'crit', title: 'Main on the SL32 is muted', where: 'SL32, Main', why: 'Nothing reaches the speakers.', evidence: 'mute = on', steps: ['Unmute Main, if it is not on purpose.'] });
   // --- The way out: Main of the 32 -> AVB -> Main of the 24R -> crossover
@@ -107,8 +107,8 @@ export function assess({ c32, r24, mac = {}, sr, unusual = [], expectConsoles = 
     else add({ id: `band-${g.name}`, level: 'warn', title: `The band is playing, but the group “${g.name}” is muted`, where: `SL32, ${g.name}`, why: 'The channels play, but do not reach Main.', evidence: g.who.slice(0, 5).join(', '), sure: 'likely', steps: ['Unmute the group, if the song has begun.'] });
   for (const p of flow?.apart || []) add({ id: `stereo-${p.id}`, level: 'warn', title: `${p.name}: ${p.off > 0 ? 'the left' : 'the right'} is louder`, where: `24R, channels ${p.l} and ${p.r}`, why: 'The two sides of one instrument are usually almost equal.', evidence: `about ${Math.abs(p.off)} dB difference over the last minute`, sure: 'likely', steps: ['Compare the gain of the two channels on the 24R.', 'On 23 December it helped to move the gain and put it back.'] });
 
-  // --- Levels: plays on the 24R, silent on the 32
-  if (flow?.lost?.length) { const all = !flow.through && flow.lost.length >= 2;
+  // --- Levels: plays on the 24R, silent on the 32. When SuperRack is not running, that is the reason, and it is already said.
+  if (flow?.lost?.length && running !== false) { const all = !flow.through && flow.lost.length >= 2;
     add({ id: all ? 'signal-lost' : 'signal-lost-some', level: all ? 'crit' : 'warn', title: all ? 'The sound of the 24R does not reach the SL32' : `Plays on the 24R, silent on the SL32: ${flow.lost.map((x) => x.name).join(', ')}`, where: '24R → AVB → Mac → SuperRack → USB → SL32',
       why: all ? 'There is signal on the 24R, but none of these channels comes back over USB.' : 'The other channels come through, so the problem is only on the way of these.', evidence: `${flow.lost.length} of ${flow.checked} playing channels are silent on the SL32`, sure: all ? 'certain' : 'likely: a gate in a plugin can also stop it',
       steps: all ? ['Look at the input meters in SuperRack: if they are silent, the problem is in AVB; if they move, it is after it.', 'Check that SuperRack is running and that the SL32 is seen over USB.'] : ['Look at the rack of the channel in SuperRack: input, bypass, gate.'], kb: 'knowledge/emergency-no-sound.md' }); }
@@ -147,6 +147,7 @@ export function assess({ c32, r24, mac = {}, sr, unusual = [], expectConsoles = 
 // The 24R's Main must read exactly the two AVB channels on which the 32 sends its Main (64 = left, 65 = right).
 export function mainLink(c32, r24) { const sent = Object.entries(c32.avbSend).filter(([, v]) => v === 64 || v === 65).map(([k]) => Number(k)); const got = r24.main?.avbIn || []; return r24.main?.external === true && got.length === 2 && got[0] !== got[1] && got.every((x) => sent.includes(x)); }
 
+const clockFine = (m) => m.clock === 1 || !!m.clockRead; // clockRead: lib/startup.mjs, ClockProof
 // accepted = how many serious things a person has already called normal. They stay in the list, but no longer decide the first sentence.
 export function headline(A, { resting, mac, c32, r24, chain = [], present = null }, accepted = 0) {
   if (resting) return { level: 'rest', headline: 'The system is resting' };
@@ -157,7 +158,7 @@ export function headline(A, { resting, mac, c32, r24, chain = [], present = null
     return n || seen < chain.length ? { level: 'warn', headline: n ? `${n === 1 ? 'One thing needs' : `${n} things need`} attention` : 'I see only a part of the system' } : { level: 'ok', headline: 'What I can read is fine' };
   }
   if (!mac.streams && !mac.devices && !c32 && !r24) return { level: 'unknown', headline: 'Still collecting data' };
-  const pathKnown = mac.streams && mac.avbErrors && mac.devices && c32 && r24 && c32.clock === 1 && r24.clock === 1;
+  const pathKnown = mac.streams && mac.avbErrors && mac.devices && c32 && r24 && clockFine(c32) && clockFine(r24);
   const stop = A.find((a) => a.stops); if (stop) return { level: 'warn', headline: stop.title };
   const unseen = A.filter((a) => /^offline-/.test(a.id)); if (unseen.length && unseen.every((a) => a.on)) return { level: 'warn', headline: unseen.length > 1 ? 'The consoles are on, only I do not see them' : unseen[0].title };
   if (!pathKnown) return { level: 'warn', headline: 'I see only a part of the system' };
@@ -171,15 +172,15 @@ function chain({ c32, r24, mac, sr, running, live, avbErr, resting, names }) {
   const node = (id, title, level, detail) => ({ id, title, level, detail });
   // Seen live on 2026-12-22 at 23:51: with the 24R gone, macOS still said "streaming" and logged no errors.
   // So those two signs alone never prove that AVB works: the 24R must answer and the clock must be locked.
-  const avbProof = r24 && r24.clock === 1 && (!c32 || c32.clock === undefined || c32.clock === 1);
-  const avb = avbErr || (mac.streams && live < AVB_STREAMS_EXPECTED) ? 'crit' : mac.streams && mac.avbErrors && avbProof ? 'ok' : u;
+  const avbProof = r24 && r24.clock === 1 && (!c32 || c32.clock === undefined || clockFine(c32));
+  const avb = resting ? 'rest' : avbErr || (mac.streams && live < AVB_STREAMS_EXPECTED) ? 'crit' : mac.streams && mac.avbErrors && avbProof ? 'ok' : u;
   return [
     node('r24', '24R', r24 ? (r24.clock !== undefined && r24.clock !== 1 ? 'warn' : 'ok') : u, r24 ? (r24.clock !== undefined && r24.clock !== 1 ? 'no stable AVB clock' : `scene “${r24.scene}”`) : 'no connection'),
     node('avb', 'AVB', avb, avbErr ? 'errors on the streams' : mac.streams && live === AVB_STREAMS_EXPECTED && !avbProof ? 'The Mac says “runs”, but it is not confirmed' : mac.streams ? `${live} of ${AVB_STREAMS_EXPECTED} streams` : 'no data'),
     node('mac', 'Mac', mac.devices && names.sr ? (d(names.sr)?.rate === 48000 ? 'ok' : 'crit') : u, mac.devices && names.sr ? (d(names.sr) ? `${names.sr} at ${d(names.sr).rate / 1000} kHz` : `${names.sr} is missing`) : 'no data'),
     node('sr', 'SuperRack', running === null ? u : running ? 'ok' : resting ? 'rest' : 'crit', running ? (sr?.snapshot ? `snapshot “${sr.snapshot}”` : 'works') : running === false ? 'not running' : 'no data'),
     node('usb', 'USB', mac.devices && names.usb ? (d(names.usb) ? 'ok' : resting ? 'rest' : 'crit') : u, mac.devices && names.usb ? (d(names.usb) ? 'The Mac sees the SL32' : 'no connection') : 'no data'),
-    node('c32', 'SL32', c32 ? (c32.clock !== undefined && c32.clock !== 1 ? 'warn' : 'ok') : u, c32 ? (c32.clock !== undefined && c32.clock !== 1 ? 'no stable AVB clock' : `scene “${c32.scene}”`) : 'no connection'),
+    node('c32', 'SL32', c32 ? (c32.clock !== undefined && !clockFine(c32) ? 'warn' : 'ok') : u, c32 ? (c32.clock !== undefined && !clockFine(c32) ? 'no stable AVB clock' : `scene “${c32.scene}”`) : 'no connection'),
     node('main', 'Main 32', c32?.main ? (c32.main.mute ? 'crit' : 'ok') : u, c32?.main ? (c32.main.mute ? 'muted' : `fader ${Math.round(c32.main.fader)}`) : 'no data'),
     node('out', '24R output', r24?.main ? (r24.main.mute || (c32 && !mainLink(c32, r24)) ? 'crit' : c32 ? 'ok' : u) : u, r24?.main ? (r24.main.mute ? 'muted' : c32 && !mainLink(c32, r24) ? 'does not take Main' : `Main from AVB ${r24.main.avbIn.slice().sort((x, y) => x - y).join('/')}`) : 'no connection'),
     node('venu', 'VENU360', mac.crossover === true ? 'ok' : u, mac.crossover === true ? 'is on' : mac.crossover === false ? 'not visible' : 'not watched'),
